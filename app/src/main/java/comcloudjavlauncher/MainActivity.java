@@ -2,8 +2,10 @@ package com.cloudjavlauncher;
 
 import android.app.Activity;
 import android.app.ProgressDialog;
+import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.drawable.GradientDrawable;
+import android.net.Uri;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
@@ -27,7 +29,7 @@ public class MainActivity extends Activity {
 
         LinearLayout menu = caixa(true);
         for (String s : new String[]{"▶", "🎮", "🖱", "📦", "🖥", "🎵", "🎨", "⚙"})
-            menu.addView(botao(s, () -> abrir(s)), new LinearLayout.LayoutParams(-1, 0, 1));
+            item(menu, s, () -> abrir(s));
         raiz.addView(menu, new LinearLayout.LayoutParams(dp(60), -1));
 
         area = caixa(true);
@@ -51,17 +53,32 @@ public class MainActivity extends Activity {
 
         if (aba.equals("🎮")) Controles.montar(this, painel, dados);
         else if (aba.equals("🖱")) mouse(painel);
-        else painel.addView(texto("Em breve", 18));
+        else if (aba.equals("⚙")) Ajustes.montar(this, painel, dados);
+        else Telas.abrir(this, painel, dados, aba);
     }
 
     private void inicio() {
-        area.addView(texto("CloudJavLauncher", 22));
-        for (String s : new String[]{"👤 Contas", "📄 Logs", "ℹ Info"})
-            area.addView(botao(s, () -> avisar("Em breve")),
-                    new LinearLayout.LayoutParams(-1, 0, 1));
-        area.addView(botao("Baixar 26.3", this::baixar), new LinearLayout.LayoutParams(-1, 0, 1));
-        area.addView(botao("▶ Jogar", () -> avisar("Em breve")),
-                new LinearLayout.LayoutParams(-1, 0, 1));
+        LinearLayout tela = caixa(false);
+        area.addView(tela, new LinearLayout.LayoutParams(-1, -1));
+
+        TextView nome = texto("CloudJavLauncher", 22);
+        tela.addView(nome, new LinearLayout.LayoutParams(0, -2, 1));
+
+        LinearLayout direita = caixa(true);
+        tela.addView(direita, new LinearLayout.LayoutParams(dp(240), -1));
+        for (String s : new String[]{"👤 Contas", "📄 Logs", "💲 Doação",
+                "⚠ Reportar", "ℹ Info", "📦 Gerenciar"})
+            item(direita, s, () -> avisar("Em breve"));
+        item(direita, "Baixar 26.3", this::baixar);
+        item(direita, "▶ Jogar", () -> avisar("Em breve"));
+    }
+
+    private void item(LinearLayout pai, String s, Runnable acao) {
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, 0, 1);
+        p.setMargins(0, dp(2), 0, dp(2));
+        View b = botao(s, acao);
+        b.setPadding(0, 0, 0, 0);
+        pai.addView(b, p);
     }
 
     private void mouse(LinearLayout p) {
@@ -71,6 +88,36 @@ public class MainActivity extends Activity {
         barra(p, "Tamanho do cursor", "tamanho", 50, 200, 5, 100);
         chave(p, "Toque fora dos botões", "toqueFora", true);
         chave(p, "Segurar para atacar ou quebrar", "segurar", false);
+
+        p.addView(texto("Cursor personalizado", 22));
+        String cursor = dados.getString("cursor", null);
+        if (cursor != null) {
+            ImageView imagem = new ImageView(this);
+            imagem.setImageURI(Uri.parse(cursor));
+            p.addView(imagem, new LinearLayout.LayoutParams(dp(64), dp(64)));
+        }
+        p.addView(botao("Usar cursor padrão", () -> {
+            dados.edit().remove("cursor").apply();
+            abrir("🖱");
+        }));
+        p.addView(botao("Escolher imagem ou GIF", () -> {
+            Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+            i.addCategory(Intent.CATEGORY_OPENABLE);
+            i.setType("image/*");
+            startActivityForResult(i, 1);
+        }));
+        chave(p, "Ponta do cursor no centro da imagem", "centro", true);
+    }
+
+    @Override
+    protected void onActivityResult(int pedido, int resultado, Intent resposta) {
+        super.onActivityResult(pedido, resultado, resposta);
+        if (pedido != 1 || resultado != RESULT_OK || resposta == null) return;
+        Uri imagem = resposta.getData();
+        getContentResolver().takePersistableUriPermission(imagem,
+                Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        dados.edit().putString("cursor", imagem.toString()).apply();
+        abrir("🖱");
     }
 
     private void chave(LinearLayout p, String titulo, String nome, boolean padrao) {
@@ -85,12 +132,11 @@ public class MainActivity extends Activity {
 
     private void barra(LinearLayout p, String titulo, String nome,
                        int min, int max, int passo, int padrao) {
-        TextView rotulo = texto("", 16);
+        int atual = dados.getInt(nome, padrao);
+        TextView rotulo = texto(titulo + ": " + atual / 100f + "x", 16);
         SeekBar s = new SeekBar(this);
         s.setMax((max - min) / passo);
-        int atual = dados.getInt(nome, padrao);
         s.setProgress((atual - min) / passo);
-        rotulo.setText(titulo + ": " + atual / 100f + "x");
         s.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             public void onProgressChanged(SeekBar b, int valor, boolean usuario) {
                 int novo = min + valor * passo;
