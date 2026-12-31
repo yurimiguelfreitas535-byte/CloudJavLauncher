@@ -6,6 +6,7 @@ on:
       - feature/horizon-android-engine
     paths:
       - ".github/workflows/horizon-engine.yml"
+      - "patches/horizon-direct-play.patch"
 permissions:
   contents: write
 jobs:
