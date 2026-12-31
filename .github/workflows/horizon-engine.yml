@@ -113,3 +113,5 @@ jobs:
           name: CloudJavLauncher-Horizon-ARM64-engine
           path: CloudJavLauncher/CloudJavLauncher-Horizon-ARM64-engine.zip
           if-no-files-found: error
+
+# Re-trigger ARM64 integration validation
