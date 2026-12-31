@@ -96,7 +96,7 @@ public class MainActivity extends Activity {
                 else avisar("Em breve");
             });
         item(direita, "Baixar 26.3", this::baixar);
-        item(direita, "▶ Jogar", () -> avisar("Em breve"));
+        item(direita, "▶ Jogar", this::jogarMinecraft);
     }
 
     private void contas(LinearLayout p) {
@@ -227,6 +227,17 @@ public class MainActivity extends Activity {
         });
         p.addView(rotulo);
         p.addView(s);
+    }
+
+
+    private void jogarMinecraft() {
+        try {
+            Intent jogo = new Intent(this, com.lukagejak.horizon.HorizonActivity.class);
+            jogo.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(jogo);
+        } catch (Exception e) {
+            avisar("Não foi possível iniciar o motor: " + e.getMessage());
+        }
     }
 
     private void baixar() {
