@@ -1,4 +1,4 @@
-name: Build CloudJavLauncher APK
+name: Build CloudJavLauncher Starling 26.3 APK
 
 on:
   push:
