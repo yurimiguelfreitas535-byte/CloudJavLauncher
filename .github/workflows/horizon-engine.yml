@@ -23,6 +23,9 @@ jobs:
           repository: MocLG/horizon-android
           ref: main
           path: horizon-android
+      - name: Apply CloudJavLauncher direct-play integration
+        working-directory: horizon-android
+        run: git apply ../CloudJavLauncher/patches/horizon-direct-play.patch
       - name: Install host dependencies
         run: sudo apt-get update && sudo apt-get install -y python3 xz-utils zip
       - name: Set up Java
