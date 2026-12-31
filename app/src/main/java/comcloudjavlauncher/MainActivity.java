@@ -73,7 +73,14 @@ public class MainActivity extends Activity {
                 "⚠ Reportar", "ℹ Info", "📦 Gerenciar"})
             item(direita, s, () -> avisar("Em breve"));
         item(direita, "Baixar 26.3", this::baixar);
-        item(direita, "▶ Jogar", () -> avisar("Em breve"));
+        item(direita, "▶ Jogar", () -> {
+            try {
+                startActivity(new Intent().setClassName(this,
+                        "dev.horizonlab.horizon.SetupActivity"));
+            } catch (Exception e) {
+                avisar("Motor do Minecraft ainda não foi instalado nesta compilação.");
+            }
+        });
     }
 
     private void item(LinearLayout pai, String s, Runnable acao) {
