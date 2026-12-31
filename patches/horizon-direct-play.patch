@@ -1,0 +1,37 @@
+diff --git a/crates/horizon-client/src/android/shell.rs b/crates/horizon-client/src/android/shell.rs
+index 7557891dc8529ef79a8c30d39500f28b94b0871a..0000000000000000000000000000000000000000 100644
+--- a/crates/horizon-client/src/android/shell.rs
++++ b/crates/horizon-client/src/android/shell.rs
+@@ -1,5 +1,6 @@
+ //! The app's one event loop: the launcher until Play, then the game in the
+ //! same window. Android gives a process one event loop, so both live in it.
++use super::install;
+ use super::launcher::Launcher;
+ use crate::game::android::AndroidGame;
+@@ -18,10 +19,23 @@ pub struct Shell {
+ }
+ 
+ impl Shell {
+-    pub fn new(launcher: Launcher) -> Self {
+-        Self {
+-            state: State::Launcher(Box::new(launcher)),
+-            error: None,
+-        }
++    pub fn new(mut launcher: Launcher) -> Self {
++        // CloudJavLauncher: when this device already has prepared game
++        // resources, go straight into Minecraft instead of showing Horizon's UI.
++        let state = if launcher.paths.prepared() {
++            match install::game_args(&launcher.paths).and_then(AndroidGame::start) {
++                Ok(game) => State::Game(Box::new(game)),
++                Err(error) => {
++                    log::error!("Horizon: direct game start failed: {error}");
++                    launcher.failed(error);
++                    State::Launcher(Box::new(launcher))
++                }
++            }
++        } else {
++            State::Launcher(Box::new(launcher))
++        };
++        Self { state, error: None }
+     }
+*** End Patch
