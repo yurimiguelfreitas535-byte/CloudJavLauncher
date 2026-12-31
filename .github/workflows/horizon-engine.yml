@@ -70,6 +70,25 @@ jobs:
           EOF
           cd ../CloudJavLauncher
           zip -qr CloudJavLauncher-Horizon-ARM64-engine.zip engine-bundle
+      - name: Bundle native engine and game resources into CloudJavLauncher
+        working-directory: horizon-android
+        run: |
+          app="../CloudJavLauncher/app/src/main"
+          mkdir -p "$app/jniLibs/arm64-v8a" "$app/assets"
+          cp android/build/stage/jniLibs/arm64-v8a/* "$app/jniLibs/arm64-v8a/"
+          cp android/build/stage/assets/jre-25.zip "$app/assets/"
+          cp android/build/stage/assets/horizon.zip "$app/assets/"
+      - name: Build integrated CloudJavLauncher APK
+        working-directory: CloudJavLauncher
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon :app:assembleDebug
+      - name: Upload integrated CloudJavLauncher APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: CloudJavLauncher-ARM64-integrated-test
+          path: CloudJavLauncher/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
       - name: Upload compiled engine payload
         uses: actions/upload-artifact@v4
         with:
