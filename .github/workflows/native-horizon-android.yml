@@ -1,4 +1,4 @@
-name: Build CloudJavLauncher with native Minecraft engine
+name: Build CloudJavLauncher with Starling Minecraft 26.3
 
 on:
   workflow_dispatch:
@@ -12,82 +12,96 @@ permissions:
 jobs:
   build-arm64:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 180
     steps:
       - name: Checkout CloudJavLauncher
         uses: actions/checkout@v4
 
-      - name: Checkout Horizon Android engine
+      - name: Keep the CloudJavLauncher home screen
+        run: |
+          mkdir -p "$RUNNER_TEMP/cloud-home"
+          cp app/src/main/java/comcloudjavlauncher/MainActivity.java "$RUNNER_TEMP/cloud-home/MainActivity.java"
+
+      - name: Checkout Starling 26.3 engine
         uses: actions/checkout@v4
         with:
-          repository: Rayan-XOO/horizon
-          ref: android-port
-          path: horizon-upstream
+          repository: starling-client/starling
+          ref: starling
+          path: starling-engine
 
-      - name: Remove upstream Horizon branding from Android UI
+      - name: Integrate CloudJavLauncher home with Starling engine
         run: |
           python3 - <<'PY'
           from pathlib import Path
-          roots = [Path('horizon-upstream/packaging/android/res'), Path('horizon-upstream/packaging/android/java')]
-          for root in roots:
-              if not root.exists():
-                  continue
-              for path in root.rglob('*'):
-                  if path.suffix not in ('.xml', '.java', '.kt'):
-                      continue
-                  try:
-                      source = path.read_text()
-                  except (UnicodeDecodeError, OSError):
-                      continue
-                  updated = source.replace('"Horizon"', '"CloudJavLauncher"')
-                  updated = updated.replace('>Horizon<', '>CloudJavLauncher<')
-                  if updated != source:
-                      path.write_text(updated)
+          root = Path("starling-engine")
+          script = root / "packaging/android/build_apk.py"
+          source = script.read_text()
+          source = source.replace('APPLICATION_ID = "io.github.juanluci.starling"', 'APPLICATION_ID = "com.cloudjavlauncher"')
+          source = source.replace('LABEL = "Starling"', 'LABEL = "CloudJavLauncher"')
+          script.write_text(source)
+
+          java = Path("$RUNNER_TEMP/cloud-home/MainActivity.java")
+          home = java.read_text()
+          home = home.replace("package com.cloudjavlauncher;", "package io.github.juanluci.starling;")
+          home = home.replace("public class MainActivity extends Activity", "public class CloudHomeActivity extends Activity")
+          start = home.index("    private void play() {")
+          end = home.index("    private void toast(", start)
+          home = home[:start] + """    private void play() {
+          try {
+              startActivity(new Intent(this, GameActivity.class));
+          } catch (Exception e) {
+              toast("Não foi possível iniciar o Minecraft: " + e.getMessage());
+          }
+      }
+      private void download() {
+          play();
+      }
+      """ + home[end:]
+          dest = root / "packaging/android/java/io/github/juanluci/starling/CloudHomeActivity.java"
+          dest.write_text(home)
+
+          manifest = root / "packaging/android/AndroidManifest.xml"
+          xml = manifest.read_text()
+          xml = xml.replace('android:targetActivity="io.github.juanluci.starling.LauncherActivity"',
+                            'android:targetActivity="io.github.juanluci.starling.CloudHomeActivity"')
+          marker = '        <!-- Keep the 0.2.3 home-screen component, but route before native loading. -->'
+          declaration = '''        <activity
+              android:name="io.github.juanluci.starling.CloudHomeActivity"
+              android:exported="true"
+              android:screenOrientation="landscape" />
+      '''
+          xml = xml.replace(marker, declaration + marker)
+          manifest.write_text(xml)
           PY
 
-      - name: Install Java and Android SDK
-        uses: actions/setup-java@v4
+      - name: Install Python and Java 25
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: '25'
 
-      - name: Install Android NDK
+      - name: Install Android SDK build tools and NDK
         run: |
-          ANDROID_HOME="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
-          echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
-          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -name sdkmanager -type f | head -n 1)"
-          test -x "$SDKMANAGER"
-          yes | "$SDKMANAGER" --licenses >/dev/null
-          "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0" "ndk;27.2.12479018"
-          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/27.2.12479018" >> "$GITHUB_ENV"
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install             "build-tools;35.0.0" "platforms;android-36" "ndk;28.2.13676358" > /dev/null
 
-      - name: Install Rust and Android target
-        uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: aarch64-linux-android
+      - name: Install pinned Rust and Android target
+        working-directory: starling-engine
+        run: |
+          bash tools/ci/rustup_install.sh --profile minimal --component rust-src --target aarch64-linux-android
+          cargo install cargo-ndk --version 3.5.4 --locked
 
-      - name: Install cargo-ndk
-        run: cargo install cargo-ndk --locked
-
-      - name: Compile native Minecraft engine (ARM64)
-        working-directory: horizon-upstream
+      - name: Build CloudJavLauncher APK with Starling 26.3
+        working-directory: starling-engine
         env:
-          HORIZON_VERSION: "0.4.9.5"
+          ANDROID_NDK_HOME: ${{ env.ANDROID_HOME }}/ndk/28.2.13676358
         run: |
-          cargo ndk -t arm64-v8a -P 26 -o ../app/src/main/jniLibs build -p horizon-android --profile fast
-          test -s ../app/src/main/jniLibs/arm64-v8a/libhorizon.so
+          python3 packaging/android/build_apk.py --abi arm64-v8a --profile quick
+          cp target/android/starling-0.9.4-arm64-v8a.apk ../CloudJavLauncher.apk
 
-      - name: Configure Gradle
-        uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: "8.9"
-
-      - name: Build CloudJavLauncher APK
-        run: |
-          gradle assembleDebug
-          cp app/build/outputs/apk/debug/app-debug.apk CloudJavLauncher.apk
-
-      - name: Upload ARM64 APK
+      - name: Upload CloudJavLauncher APK
         uses: actions/upload-artifact@v4
         with:
           name: CloudJavLauncher-ARM64
