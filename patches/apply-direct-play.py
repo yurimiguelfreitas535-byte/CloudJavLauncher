@@ -20,11 +20,11 @@ if end < 0:
 replacement = """    pub fn new(mut launcher: Launcher) -> Self {
         // CloudJavLauncher: start directly when the game is already prepared.
         let state = if launcher.paths.prepared() {
-            match install::game_args(&launcher.paths).and_then(AndroidGame::start) {
+            match install::game_args(&launcher.paths).and_then(|args| AndroidGame::start(args).map_err(|error| error.to_string())) {
                 Ok(game) => State::Game(Box::new(game)),
                 Err(error) => {
                     log::error!("Horizon: direct game start failed: {error}");
-                    launcher.failed(error.to_string());
+                    launcher.failed(error);
                     State::Launcher(Box::new(launcher))
                 }
             }
