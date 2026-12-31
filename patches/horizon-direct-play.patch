@@ -2,7 +2,7 @@ diff --git a/crates/horizon-client/src/android/shell.rs b/crates/horizon-client/
 index 7557891dc8529ef79a8c30d39500f28b94b0871a..0000000000000000000000000000000000000000 100644
 --- a/crates/horizon-client/src/android/shell.rs
 +++ b/crates/horizon-client/src/android/shell.rs
-@@ -1,5 +1,6 @@
+@@ -1,4 +1,5 @@
  //! The app's one event loop: the launcher until Play, then the game in the
  //! same window. Android gives a process one event loop, so both live in it.
 +use super::install;
@@ -25,7 +25,7 @@ index 7557891dc8529ef79a8c30d39500f28b94b0871a..00000000000000000000000000000000
 +                Ok(game) => State::Game(Box::new(game)),
 +                Err(error) => {
 +                    log::error!("Horizon: direct game start failed: {error}");
-+                    launcher.failed(error);
++                    launcher.failed(error.to_string());
 +                    State::Launcher(Box::new(launcher))
 +                }
 +            }
