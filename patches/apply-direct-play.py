@@ -1,25 +1,24 @@
 from pathlib import Path
-import textwrap
 
-path = Path("crates/horizon-client/src/android/shell.rs")
-source = path.read_text()
+p = Path("crates/horizon-client/src/android/shell.rs")
+s = p.read_text()
 
-import_line = "use super::launcher::Launcher;"
-if "use super::install;" not in source:
-    if import_line not in source:
-        raise SystemExit("Horizon import layout changed")
-    source = source.replace(import_line, "use super::install;\n" + import_line, 1)
+if "use super::install;" not in s:
+    anchor = "use super::launcher::Launcher;\n"
+    if anchor not in s:
+        raise SystemExit("Horizon launcher import not found")
+    s = s.replace(anchor, "use super::install;\n" + anchor, 1)
 
-old = textwrap.dedent("""\
-    pub fn new(launcher: Launcher) -> Self {
-        Self {
-            state: State::Launcher(Box::new(launcher)),
-            error: None,
-        }
-    }""")
-new = textwrap.dedent("""\
-    pub fn new(mut launcher: Launcher) -> Self {
-        // CloudJavLauncher: start the game directly when its resources are prepared.
+start = s.find("    pub fn new(launcher: Launcher) -> Self {")
+if start < 0:
+    raise SystemExit("Horizon Shell::new signature not found")
+end_marker = "\n    }\n\n    fn play("
+end = s.find(end_marker, start)
+if end < 0:
+    raise SystemExit("Horizon Shell::new end not found")
+
+replacement = """    pub fn new(mut launcher: Launcher) -> Self {
+        // CloudJavLauncher: start directly when the game is already prepared.
         let state = if launcher.paths.prepared() {
             match install::game_args(&launcher.paths).and_then(AndroidGame::start) {
                 Ok(game) => State::Game(Box::new(game)),
@@ -33,8 +32,6 @@ new = textwrap.dedent("""\
             State::Launcher(Box::new(launcher))
         };
         Self { state, error: None }
-    }""")
-
-if old not in source:
-    raise SystemExit("Horizon Shell::new implementation changed")
-path.write_text(source.replace(old, new, 1))
+    }"""
+s = s[:start] + replacement + s[end + len("\n    }"):]
+p.write_text(s)
