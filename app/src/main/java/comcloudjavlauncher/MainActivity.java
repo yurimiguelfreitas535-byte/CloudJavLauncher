@@ -112,34 +112,20 @@ public class MainActivity extends Activity {
         } catch(Exception e){toast("Não foi possível abrir essa skin.");}
     }
     private void play() {
+        // Let the upstream setup activity prepare all official game resources before launch.
+        // Starting HorizonActivity directly skips first-run preparation and returns to this menu.
         try {
-            Intent i=new Intent(); i.setClassName(this,"dev.horizonlab.horizon.SetupActivity"); startActivity(i);
-        } catch(Exception e) { toast("O motor do Minecraft ainda não está pronto nesta instalação."); }
+            Intent i = new Intent();
+            i.setClassName(this, "dev.horizonlab.horizon.SetupActivity");
+            startActivity(i);
+        } catch (Exception e) {
+            toast("Não foi possível abrir a preparação do Minecraft: " + e.getMessage());
+        }
     }
     private void download() {
-        final Dialog dialog=new Dialog(this);
-        LinearLayout box=new LinearLayout(this); box.setOrientation(LinearLayout.VERTICAL);
-        box.setPadding(dp(18),dp(14),dp(18),dp(14)); box.setBackground(panel());
-        box.addView(label("PREPARANDO MINECRAFT 26.3",18));
-        percent=label("0%",20); box.addView(percent);
-        progress=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal); progress.setMax(100);
-        box.addView(progress,new LinearLayout.LayoutParams(-1,dp(16)));
-        status=label("Baixando os arquivos disponíveis…",12); box.addView(status);
-        box.addView(label("🎣 PESCARIA — toque para tentar pegar um peixe!",15));
-        TextView fish=label("🎣 LANÇAR / PUXAR A VARA",16); fish.setBackground(panel());
-        fish.setOnClickListener(v->{fishing=Math.min(100,fishing+20); fish.setText(fishing>=100?"🐟 PEIXE PESCADO! TOQUE DE NOVO":"🎣 "+fishing+"% — CONTINUE PESCANDO"); if(fishing>=100)fishing=0;});
-        box.addView(fish);
-        dialog.setContentView(box); dialog.setCancelable(false); dialog.show();
-        dialog.getWindow().setLayout((int)(getResources().getDisplayMetrics().widthPixels*.82),-2);
-        new Thread(()->{
-            try {
-                Baixar.cliente("26.3",getFilesDir(),n->runOnUiThread(()->{
-                    progress.setProgress(n); percent.setText(n+"%");
-                    status.setText("Baixando o arquivo do jogo… "+n+"%");
-                }));
-                runOnUiThread(()->{status.setText("Download do arquivo principal concluído."); toast("Arquivo principal baixado.");});
-            } catch(Exception e) { runOnUiThread(()->status.setText("Falha no download: "+e.getMessage())); }
-        }).start();
+        // The old custom downloader fetched only client.jar, which is not a runnable game.
+        // Use the engine's complete first-run setup (metadata, assets and derived resources).
+        play();
     }
     private void toast(String s){Toast.makeText(this,s,Toast.LENGTH_LONG).show();}
 }
