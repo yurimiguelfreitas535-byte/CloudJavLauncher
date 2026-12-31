@@ -29,8 +29,11 @@ jobs:
       - name: Compilar APK
         run: gradle assembleDebug
 
+      - name: Renomear APK
+        run: cp app/build/outputs/apk/debug/app-debug.apk CloudJavLauncher.apk
+
       - name: Salvar APK
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
-          name: CloudJavLauncher-APK
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: CloudJavLauncher.apk
+          archive: false
