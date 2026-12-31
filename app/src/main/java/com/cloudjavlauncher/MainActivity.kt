@@ -1,143 +1,90 @@
+package com.cloudjavlauncher;
 
-package com.cloudjavlauncher
+import android.app.Activity;
+import android.graphics.Color;
+import android.graphics.drawable.GradientDrawable;
+import android.os.Bundle;
+import android.view.Gravity;
+import android.view.View;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+import android.widget.Toast;
 
-import android.app.Activity
-import android.os.Bundle
-import android.graphics.Color
-import android.graphics.Typeface
-import android.graphics.drawable.GradientDrawable
-import android.view.Gravity
-import android.widget.*
+public class MainActivity extends Activity {
 
-class MainActivity : Activity() {
+    private LinearLayout conteudo;
 
-    private fun panel(color: Int): GradientDrawable {
-        return GradientDrawable().apply {
-            setColor(color)
-            cornerRadius = 28f
-            setStroke(2, Color.argb(55, 255, 255, 255))
+    @Override
+    protected void onCreate(Bundle estado) {
+        super.onCreate(estado);
+
+        LinearLayout raiz = new LinearLayout(this);
+        raiz.setOrientation(LinearLayout.VERTICAL);
+        raiz.setFitsSystemWindows(true);
+        raiz.setPadding(dp(12), dp(12), dp(12), dp(12));
+        raiz.setBackground(new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                new int[]{0xFF041033, 0xFF0B4FB3, 0xFF38BDF8}));
+
+        LinearLayout abas = new LinearLayout(this);
+        String[] nomes = {"Jogar", "Controles", "Mouse", "Vídeo", "Música", "Tema", "Ajustes"};
+        for (String nome : nomes) {
+            TextView aba = vidro(nome, 14);
+            aba.setOnClickListener(v -> abrir(nome));
+            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, dp(48), 1);
+            p.setMargins(dp(3), 0, dp(3), 0);
+            abas.addView(aba, p);
+        }
+        raiz.addView(abas);
+
+        ScrollView rolagem = new ScrollView(this);
+        conteudo = new LinearLayout(this);
+        conteudo.setOrientation(LinearLayout.VERTICAL);
+        rolagem.addView(conteudo);
+        raiz.addView(rolagem, new LinearLayout.LayoutParams(-1, 0, 1));
+
+        setContentView(raiz);
+        abrir("Jogar");
+    }
+
+    private void abrir(String aba) {
+        conteudo.removeAllViews();
+        String[] itens;
+        switch (aba) {
+            case "Jogar": itens = new String[]{"Contas", "Versões", "Logs", "Gerenciar", "▶  Jogar"}; break;
+            case "Controles": itens = new String[]{"Layout padrão", "Importar controles", "Exportar"}; break;
+            case "Mouse": itens = new String[]{"Mouse virtual", "Velocidade do cursor", "Cursor personalizado"}; break;
+            case "Vídeo": itens = new String[]{"Resolução", "Renderizador"}; break;
+            case "Música": itens = new String[]{"Minhas músicas", "Favoritas", "Playlists"}; break;
+            case "Tema": itens = new String[]{"Fonte", "Opacidade", "Papel de parede"}; break;
+            default: itens = new String[]{"Segundo plano", "Limpar cache", "Discord"};
+        }
+        for (String item : itens) {
+            TextView cartao = vidro(item, 18);
+            cartao.setOnClickListener(v ->
+                    Toast.makeText(this, item + ": em breve", Toast.LENGTH_SHORT).show());
+            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, dp(58));
+            p.setMargins(dp(3), dp(10), dp(3), 0);
+            conteudo.addView(cartao, p);
         }
     }
 
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
+    // Efeito de vidro: camada translúcida com brilho no topo e borda clara
+    private TextView vidro(String texto, int tamanho) {
+        TextView t = new TextView(this);
+        t.setText(texto);
+        t.setTextSize(tamanho);
+        t.setTextColor(Color.WHITE);
+        t.setGravity(Gravity.CENTER);
+        GradientDrawable fundo = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[]{0x66FFFFFF, 0x22FFFFFF, 0x333B82F6});
+        fundo.setCornerRadius(dp(22));
+        fundo.setStroke(dp(1), 0x88FFFFFF);
+        t.setBackground(fundo);
+        return t;
+    }
 
-        window.statusBarColor = Color.rgb(5, 15, 35)
-        window.navigationBarColor = Color.rgb(5, 15, 35)
-
-        val root = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER
-            setPadding(28, 20, 28, 20)
-            background = GradientDrawable(
-                GradientDrawable.Orientation.TL_BR,
-                intArrayOf(
-                    Color.rgb(4, 15, 42),
-                    Color.rgb(0, 75, 105),
-                    Color.rgb(5, 20, 48)
-                )
-            )
-        }
-
-        val title = TextView(this).apply {
-            text = "CLOUD JAV LAUNCHER"
-            textSize = 27f
-            setTextColor(Color.WHITE)
-            typeface = Typeface.DEFAULT_BOLD
-            gravity = Gravity.CENTER
-        }
-        root.addView(title)
-
-        val subtitle = TextView(this).apply {
-            text = "MINECRAFT JAVA EDITION"
-            textSize = 12f
-            setTextColor(Color.rgb(100, 230, 255))
-            gravity = Gravity.CENTER
-        }
-        root.addView(subtitle)
-
-        val space = Space(this)
-        root.addView(space, LinearLayout.LayoutParams(1, 22))
-
-        val version = TextView(this).apply {
-            text = "Versão selecionada\nMinecraft 1.20.1"
-            textSize = 18f
-            setTextColor(Color.WHITE)
-            gravity = Gravity.CENTER
-            background = panel(Color.argb(100, 30, 120, 160))
-            setPadding(30, 22, 30, 22)
-        }
-        root.addView(version, LinearLayout.LayoutParams(
-            310, LinearLayout.LayoutParams.WRAP_CONTENT
-        ))
-
-        val play = Button(this).apply {
-            text = "JOGAR"
-            textSize = 20f
-            setTextColor(Color.WHITE)
-            background = panel(Color.rgb(0, 145, 190))
-            isAllCaps = false
-            setOnClickListener {
-                Toast.makeText(
-                    this@MainActivity,
-                    "O sistema de inicialização ainda será integrado!",
-                    Toast.LENGTH_LONG
-                ).show()
-            }
-        }
-
-        val playParams = LinearLayout.LayoutParams(230, 65)
-        playParams.topMargin = 25
-        root.addView(play, playParams)
-
-        val options = listOf(
-            "VERSÕES", "MODS", "SHADERS",
-            "TEXTURAS", "SKINS", "CONFIGURAÇÕES"
-        )
-
-        val menu = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER
-        }
-
-        for (item in options) {
-            val button = Button(this).apply {
-                text = item
-                textSize = 10f
-                setTextColor(Color.WHITE)
-                isAllCaps = false
-                background = panel(Color.argb(90, 30, 100, 140))
-                setOnClickListener {
-                    Toast.makeText(
-                        this@MainActivity,
-                        "$item será disponibilizado em breve!",
-                        Toast.LENGTH_SHORT
-                    ).show()
-                }
-            }
-
-            val params = LinearLayout.LayoutParams(
-                105, 55
-            )
-            params.setMargins(5, 25, 5, 0)
-            menu.addView(button, params)
-        }
-
-        root.addView(menu)
-
-        val footer = TextView(this).apply {
-            text = "CLOUD JAV LAUNCHER • ANDROID"
-            textSize = 10f
-            setTextColor(Color.LTGRAY)
-            gravity = Gravity.CENTER
-        }
-
-        val footerParams = LinearLayout.LayoutParams(
-            -1, -2
-        )
-        footerParams.topMargin = 30
-        root.addView(footer, footerParams)
-
-        setContentView(root)
+    private int dp(int valor) {
+        return Math.round(valor * getResources().getDisplayMetrics().density);
     }
 }
