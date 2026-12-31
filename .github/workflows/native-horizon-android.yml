@@ -1,0 +1,66 @@
+name: Build CloudJavLauncher with native Minecraft engine
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feature/horizon-native-android
+
+permissions:
+  contents: read
+
+jobs:
+  build-arm64:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Checkout CloudJavLauncher
+        uses: actions/checkout@v4
+
+      - name: Checkout Horizon Android engine
+        uses: actions/checkout@v4
+        with:
+          repository: Rayan-XOO/horizon
+          ref: android-port
+          path: horizon-upstream
+
+      - name: Install Java and Android SDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Install Android NDK
+        run: |
+          yes | sdkmanager --licenses >/dev/null
+          sdkmanager "platforms;android-35" "build-tools;35.0.0" "ndk;27.2.12479018"
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/27.2.12479018" >> "$GITHUB_ENV"
+
+      - name: Install Rust and Android target
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+
+      - name: Install cargo-ndk
+        run: cargo install cargo-ndk --locked
+
+      - name: Compile native Minecraft engine (ARM64)
+        working-directory: horizon-upstream
+        env:
+          HORIZON_VERSION: "0.4.9.5"
+        run: |
+          cargo ndk -t arm64-v8a -P 26 -o ../app/src/main/jniLibs build -p horizon-android --profile fast
+          test -s ../app/src/main/jniLibs/arm64-v8a/libhorizon.so
+
+      - name: Build CloudJavLauncher APK
+        run: |
+          gradle --version || true
+          gradle assembleDebug
+          cp app/build/outputs/apk/debug/app-debug.apk CloudJavLauncher.apk
+
+      - name: Upload ARM64 APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: CloudJavLauncher-ARM64
+          path: CloudJavLauncher.apk
+          if-no-files-found: error
