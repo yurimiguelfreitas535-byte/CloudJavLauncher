@@ -7,6 +7,7 @@ on:
     paths:
       - ".github/workflows/horizon-engine.yml"
       - "patches/horizon-direct-play.patch"
+      - "patches/apply-direct-play.py"
 permissions:
   contents: write
 jobs:
