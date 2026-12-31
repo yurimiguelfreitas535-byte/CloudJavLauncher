@@ -30,6 +30,10 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
       - name: Set up Rust
         uses: dtolnay/rust-toolchain@stable
         with:
@@ -40,7 +44,7 @@ jobs:
         run: |
           sdkmanager --install "platform-tools" "platforms;android-35" "build-tools;35.0.0" "ndk;27.2.12479018"
           yes | sdkmanager --licenses >/dev/null || true
-      - name: Prepare Gradle wrapper
+      - name: Prepare Gradle wrapper for Horizon
         working-directory: horizon-android
         run: |
           jar=android/gradle/wrapper/gradle-wrapper.jar
@@ -66,7 +70,7 @@ jobs:
           Ref: main at workflow checkout
           Target: aarch64-linux-android (ARM64)
           Contents: native libraries, OpenJDK 25 Android runtime, Horizon preparation resources, upstream test APK.
-          Note: this is the compiled engine payload; CloudJavLauncher launch integration is a separate step.
+          Note: CloudJavLauncher launch integration is still being validated.
           EOF
           cd ../CloudJavLauncher
           zip -qr CloudJavLauncher-Horizon-ARM64-engine.zip engine-bundle
@@ -80,14 +84,12 @@ jobs:
           cp android/build/stage/assets/horizon.zip "$app/assets/"
       - name: Build integrated CloudJavLauncher APK
         working-directory: CloudJavLauncher
-        run: |
-          chmod +x gradlew
-          ./gradlew --no-daemon :app:assembleDebug
+        run: gradle --no-daemon :app:assembleDebug
       - name: Upload integrated CloudJavLauncher APK
         uses: actions/upload-artifact@v4
         with:
           name: CloudJavLauncher-ARM64-integrated-test
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: CloudJavLauncher/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
       - name: Upload compiled engine payload
         uses: actions/upload-artifact@v4
