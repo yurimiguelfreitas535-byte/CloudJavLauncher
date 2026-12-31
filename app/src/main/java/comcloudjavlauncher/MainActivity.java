@@ -65,8 +65,27 @@ public class MainActivity extends Activity {
         LinearLayout tela = caixa(false);
         area.addView(tela, new LinearLayout.LayoutParams(-1, -1));
 
-        TextView nome = texto("CloudJavLauncher", 22);
-        tela.addView(nome, new LinearLayout.LayoutParams(0, -2, 1));
+        LinearLayout identidade = caixa(true);
+        identidade.setGravity(Gravity.CENTER_VERTICAL);
+        tela.addView(identidade, new LinearLayout.LayoutParams(0, -1, 1));
+
+        String skinMenu = dados.getString("offline_skin_png", null);
+        if (skinMenu != null) {
+            ImageView personagem = new ImageView(this);
+            try {
+                personagem.setImageURI(Uri.parse(skinMenu));
+            } catch (Exception ignored) {}
+            personagem.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            identidade.addView(personagem, new LinearLayout.LayoutParams(dp(150), dp(190)));
+        } else {
+            TextView dicaSkin = texto("Sua skin aparecerá aqui", 14);
+            identidade.addView(dicaSkin);
+        }
+
+        String nomeOffline = dados.getString("offline_nome", "");
+        TextView nome = texto("CloudJavLauncher" +
+                (nomeOffline.isEmpty() ? "" : "\\n" + nomeOffline), 22);
+        identidade.addView(nome);
 
         LinearLayout direita = caixa(true);
         tela.addView(direita, new LinearLayout.LayoutParams(dp(240), -1));
