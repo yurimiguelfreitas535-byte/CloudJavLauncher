@@ -76,7 +76,7 @@ jobs:
               android:exported="true"
               android:screenOrientation="landscape" />
       '''
-          if "io.github.juanluci.starling.CloudHomeActivity" not in xml:
+          if 'android:name="io.github.juanluci.starling.CloudHomeActivity"' not in xml:
               xml = xml.replace("    </application>", declaration + "    </application>")
           manifest.write_text(xml, encoding="utf-8")
           PY
