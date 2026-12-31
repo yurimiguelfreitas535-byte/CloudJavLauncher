@@ -23,7 +23,8 @@ public class MainActivity extends Activity {
     private TextView percent;
     private int fishing = 0;
     private ImageView skinPreview;
-    private Bitmap selectedSkin;\n    private String skinModel = "classic";
+    private Bitmap selectedSkin;
+    private String skinModel = "classic";
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -75,7 +76,8 @@ public class MainActivity extends Activity {
         EditText name=new EditText(this); name.setSingleLine(true); name.setText(prefs.getString("player_name",""));
         name.setHint("Escolha seu nome offline"); name.setTextColor(Color.WHITE); name.setHintTextColor(0xffb8d8ff);
         root.addView(label("Nome do jogador (modo offline)",14)); root.addView(name);
-        root.addView(button("ENTRAR COM MICROSOFT",()->{ try { Intent i=new Intent(); i.setClassName(this,"dev.horizonlab.horizon.MsaLoginActivity"); startActivity(i); } catch(Exception e){toast("Login Microsoft indisponível nesta versão.");} }));\n        root.addView(button("SALVAR NOME",()->{
+        root.addView(button("ENTRAR COM MICROSOFT",()->{ try { Intent i=new Intent(); i.setClassName(this,"dev.horizonlab.horizon.MsaLoginActivity"); startActivity(i); } catch(Exception e){toast("Login Microsoft indisponível nesta versão.");} }));
+        root.addView(button("SALVAR NOME",()->{
             String n=name.getText().toString().trim();
             if(n.isEmpty()){toast("Digite um nome.");return;}
             prefs.edit().putString("player_name",n).apply(); toast("Nome salvo!"); home();
@@ -103,7 +105,9 @@ public class MainActivity extends Activity {
             if(bitmap==null || !((bitmap.getWidth()==64 && bitmap.getHeight()==64)||(bitmap.getWidth()==64 && bitmap.getHeight()==32))){
                 toast("PNG inválido. Use uma skin de 64×64 ou 64×32."); return;
             }
-            selectedSkin=bitmap;\n            skinModel = (bitmap.getWidth()==64 && bitmap.getHeight()==64 && Color.alpha(bitmap.getPixel(54,20))==0) ? "slim (Alex)" : "classic (Steve)";\n            prefs.edit().putString("skin_uri",uri.toString()).putString("skin_model",skinModel).apply();
+            selectedSkin=bitmap;
+            skinModel = (bitmap.getWidth()==64 && bitmap.getHeight()==64 && Color.alpha(bitmap.getPixel(54,20))==0) ? "slim (Alex)" : "classic (Steve)";
+            prefs.edit().putString("skin_uri",uri.toString()).putString("skin_model",skinModel).apply();
             toast("Skin reconhecida!"); account();
         } catch(Exception e){toast("Não foi possível abrir essa skin.");}
     }
