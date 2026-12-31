@@ -2,95 +2,155 @@ package com.cloudjavlauncher;
 
 import android.app.Activity;
 import android.app.ProgressDialog;
+import android.content.SharedPreferences;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.view.Gravity;
-import android.widget.LinearLayout;
-import android.widget.TextView;
-import android.widget.Toast;
+import android.view.View;
+import android.widget.*;
 
 public class MainActivity extends Activity {
-    // TROQUE AS CORES AQUI (deixe o 0xFF na frente)
-    int FUNDO = 0xFF3D0502;
-    int BOTAO = 0xFF1E0302;
-    int JOGAR = 0xFFA86400;
+    // SUAS CORES
     int TEXTO = 0xFFFFFFFF;
+    int[] FUNDO = {0xFF041033, 0xFF0B4FB3, 0xFF38BDF8};
+
+    private LinearLayout area;
+    private SharedPreferences dados;
 
     @Override
     protected void onCreate(Bundle estado) {
         super.onCreate(estado);
+        dados = getSharedPreferences("config", MODE_PRIVATE);
         LinearLayout raiz = new LinearLayout(this);
         raiz.setFitsSystemWindows(true);
-        raiz.setBackgroundColor(FUNDO);
+        raiz.setBackground(new GradientDrawable(GradientDrawable.Orientation.TL_BR, FUNDO));
 
-        LinearLayout esquerda = grupo(raiz, true, dp(64), -1, 0);
+        LinearLayout menu = caixa(true);
         for (String s : new String[]{"▶", "🎮", "🖱", "📦", "🖥", "🎵", "🎨", "⚙"})
-            botao(esquerda, s, BOTAO, 1);
+            menu.addView(botao(s, () -> abrir(s)), new LinearLayout.LayoutParams(-1, 0, 1));
+        raiz.addView(menu, new LinearLayout.LayoutParams(dp(60), -1));
 
-        LinearLayout meio = grupo(raiz, true, 0, -1, 1);
-        TextView nome = new TextView(this);
-        nome.setText("CloudJavLauncher");
-        nome.setTextColor(TEXTO);
-        nome.setTextSize(18);
-        nome.setPadding(dp(12), dp(12), 0, 0);
-        meio.addView(nome);
-
-        LinearLayout direita = grupo(raiz, true, dp(240), -1, 0);
-        for (String s : new String[]{"👤 Contas", "📄 Logs", "💲 Doação",
-                "⚠ Reportar", "ℹ Info", "📦 Gerenciar"})
-            botao(direita, s, BOTAO, 1);
-
-        LinearLayout baixo = grupo(direita, false, -1, 0, 1.4f);
-        botao(baixo, "Versões\n26.3", BOTAO, 1);
-        botao(baixo, "▶ Jogar", JOGAR, 1);
-
+        area = caixa(true);
+        raiz.addView(area, new LinearLayout.LayoutParams(0, -1, 1));
         setContentView(raiz);
+        abrir("▶");
     }
 
-    private LinearLayout grupo(LinearLayout pai, boolean vertical, int largura, int altura, float peso) {
-        LinearLayout g = new LinearLayout(this);
-        g.setOrientation(vertical ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
-        pai.addView(g, new LinearLayout.LayoutParams(largura, altura, peso));
-        return g;
-    }
-
-    private void botao(LinearLayout pai, String texto, int cor, float peso) {
-        TextView t = new TextView(this);
-        t.setText(texto);
-        t.setTextColor(TEXTO);
-        t.setTextSize(14);
-        t.setGravity(Gravity.CENTER);
-        GradientDrawable f = new GradientDrawable();
-        f.setColor(cor);
-        f.setCornerRadius(dp(16));
-        t.setBackground(f);
-        t.setOnClickListener(v -> tocar(texto));
-        boolean vertical = pai.getOrientation() == LinearLayout.VERTICAL;
-        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(
-                vertical ? -1 : 0, vertical ? 0 : -1, peso);
-        p.setMargins(dp(4), dp(3), dp(4), dp(3));
-        pai.addView(t, p);
-    }
-
-    private void tocar(String item) {
-        if (!item.startsWith("Versões")) {
-            avisar("Em breve");
+    private void abrir(String aba) {
+        area.removeAllViews();
+        if (aba.equals("▶")) {
+            inicio();
             return;
         }
-        ProgressDialog barra = new ProgressDialog(this);
-        barra.setTitle("Baixando 26.3");
-        barra.setProgressStyle(ProgressDialog.STYLE_HORIZONTAL);
-        barra.setCancelable(false);
-        barra.show();
+        LinearLayout painel = caixa(true);
+        painel.setBackground(vidro());
+        painel.setPadding(dp(16), dp(12), dp(16), dp(12));
+        ScrollView rolagem = new ScrollView(this);
+        rolagem.addView(painel);
+        area.addView(rolagem);
+
+        if (aba.equals("🎮")) Controles.montar(this, painel, dados);
+        else if (aba.equals("🖱")) mouse(painel);
+        else painel.addView(texto("Em breve", 18));
+    }
+
+    private void inicio() {
+        area.addView(texto("CloudJavLauncher", 22));
+        for (String s : new String[]{"👤 Contas", "📄 Logs", "ℹ Info"})
+            area.addView(botao(s, () -> avisar("Em breve")),
+                    new LinearLayout.LayoutParams(-1, 0, 1));
+        area.addView(botao("Baixar 26.3", this::baixar), new LinearLayout.LayoutParams(-1, 0, 1));
+        area.addView(botao("▶ Jogar", () -> avisar("Em breve")),
+                new LinearLayout.LayoutParams(-1, 0, 1));
+    }
+
+    private void mouse(LinearLayout p) {
+        p.addView(texto("Mouse", 22));
+        chave(p, "Mouse virtual nos menus", "virtual", true);
+        barra(p, "Velocidade do cursor", "velocidade", 25, 300, 25, 100);
+        barra(p, "Tamanho do cursor", "tamanho", 50, 200, 5, 100);
+        chave(p, "Toque fora dos botões", "toqueFora", true);
+        chave(p, "Segurar para atacar ou quebrar", "segurar", false);
+    }
+
+    private void chave(LinearLayout p, String titulo, String nome, boolean padrao) {
+        Switch s = new Switch(this);
+        s.setText(titulo);
+        s.setTextColor(TEXTO);
+        s.setPadding(0, dp(12), 0, dp(12));
+        s.setChecked(dados.getBoolean(nome, padrao));
+        s.setOnCheckedChangeListener((v, ligado) -> dados.edit().putBoolean(nome, ligado).apply());
+        p.addView(s);
+    }
+
+    private void barra(LinearLayout p, String titulo, String nome,
+                       int min, int max, int passo, int padrao) {
+        TextView rotulo = texto("", 16);
+        SeekBar s = new SeekBar(this);
+        s.setMax((max - min) / passo);
+        int atual = dados.getInt(nome, padrao);
+        s.setProgress((atual - min) / passo);
+        rotulo.setText(titulo + ": " + atual / 100f + "x");
+        s.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            public void onProgressChanged(SeekBar b, int valor, boolean usuario) {
+                int novo = min + valor * passo;
+                rotulo.setText(titulo + ": " + novo / 100f + "x");
+                dados.edit().putInt(nome, novo).apply();
+            }
+            public void onStartTrackingTouch(SeekBar b) {}
+            public void onStopTrackingTouch(SeekBar b) {}
+        });
+        p.addView(rotulo);
+        p.addView(s);
+    }
+
+    private void baixar() {
+        ProgressDialog d = new ProgressDialog(this);
+        d.setTitle("Baixando 26.3");
+        d.setProgressStyle(ProgressDialog.STYLE_HORIZONTAL);
+        d.setCancelable(false);
+        d.show();
         new Thread(() -> {
             try {
                 Baixar.cliente("26.3", getFilesDir(),
-                        p -> runOnUiThread(() -> barra.setProgress(p)));
-                runOnUiThread(() -> { barra.dismiss(); avisar("26.3 baixada!"); });
+                        n -> runOnUiThread(() -> d.setProgress(n)));
+                runOnUiThread(() -> { d.dismiss(); avisar("26.3 baixada!"); });
             } catch (Exception e) {
-                runOnUiThread(() -> { barra.dismiss(); avisar("Erro: " + e.getMessage()); });
+                runOnUiThread(() -> { d.dismiss(); avisar("Erro: " + e.getMessage()); });
             }
         }).start();
+    }
+
+    private LinearLayout caixa(boolean vertical) {
+        LinearLayout l = new LinearLayout(this);
+        l.setOrientation(vertical ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
+        l.setPadding(dp(4), dp(4), dp(4), dp(4));
+        return l;
+    }
+
+    private GradientDrawable vidro() {
+        GradientDrawable f = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[]{0x55FFFFFF, 0x18FFFFFF, 0x333B82F6});
+        f.setCornerRadius(dp(20));
+        f.setStroke(dp(1), 0x77FFFFFF);
+        return f;
+    }
+
+    private TextView texto(String s, int tamanho) {
+        TextView t = new TextView(this);
+        t.setText(s);
+        t.setTextSize(tamanho);
+        t.setTextColor(TEXTO);
+        t.setPadding(0, dp(6), 0, dp(6));
+        return t;
+    }
+
+    private View botao(String s, Runnable acao) {
+        TextView t = texto(s, 15);
+        t.setGravity(Gravity.CENTER);
+        t.setBackground(vidro());
+        t.setOnClickListener(v -> acao.run());
+        return t;
     }
 
     private void avisar(String s) {
