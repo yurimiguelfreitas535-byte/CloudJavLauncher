@@ -1,0 +1,78 @@
+name: Compile Horizon ARM64 engine
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feature/horizon-android-engine
+    paths:
+      - ".github/workflows/horizon-engine.yml"
+permissions:
+  contents: read
+jobs:
+  compile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Checkout CloudJavLauncher
+        uses: actions/checkout@v4
+        with:
+          path: CloudJavLauncher
+      - name: Checkout Horizon source
+        uses: actions/checkout@v4
+        with:
+          repository: MocLG/horizon-android
+          ref: main
+          path: horizon-android
+      - name: Install host dependencies
+        run: sudo apt-get update && sudo apt-get install -y python3 xz-utils zip
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+      - name: Install Android SDK and NDK
+        run: |
+          sdkmanager --install "platform-tools" "platforms;android-35" "build-tools;35.0.0" "ndk;27.2.12479018"
+          yes | sdkmanager --licenses >/dev/null || true
+      - name: Prepare Gradle wrapper
+        working-directory: horizon-android
+        run: |
+          jar=android/gradle/wrapper/gradle-wrapper.jar
+          curl -fsSL -o "$jar" https://raw.githubusercontent.com/gradle/gradle/v8.14.5/gradle/wrapper/gradle-wrapper.jar
+          echo "7d3a4ac4de1c32b59bc6a4eb8ecb8e612ccd0cf1ae1e99f66902da64df296172  $jar" | sha256sum -c -
+      - name: Compile ARM64 game engine and Android runtime
+        working-directory: horizon-android
+        env:
+          HORIZON_ANDROID_PROFILE: android
+          HORIZON_ANDROID_JOBS: "4"
+          HORIZON_ANDROID_TEST: "1"
+        run: android/build.sh
+      - name: Assemble engine bundle for CloudJavLauncher integration
+        working-directory: horizon-android
+        run: |
+          mkdir -p ../CloudJavLauncher/engine-bundle
+          cp -a android/build/stage/jniLibs/arm64-v8a ../CloudJavLauncher/engine-bundle/
+          cp android/build/stage/assets/jre-25.zip ../CloudJavLauncher/engine-bundle/
+          cp android/build/stage/assets/horizon.zip ../CloudJavLauncher/engine-bundle/
+          cp android/build/horizon-*-android-arm64-test.apk ../CloudJavLauncher/engine-bundle/
+          cat > ../CloudJavLauncher/engine-bundle/BUILD-INFO.txt <<EOF
+          Upstream: MocLG/horizon-android
+          Ref: main at workflow checkout
+          Target: aarch64-linux-android (ARM64)
+          Contents: native libraries, OpenJDK 25 Android runtime, Horizon preparation resources, upstream test APK.
+          Note: this is the compiled engine payload; CloudJavLauncher launch integration is a separate step.
+          EOF
+          cd ../CloudJavLauncher
+          zip -qr CloudJavLauncher-Horizon-ARM64-engine.zip engine-bundle
+      - name: Upload compiled engine payload
+        uses: actions/upload-artifact@v4
+        with:
+          name: CloudJavLauncher-Horizon-ARM64-engine
+          path: CloudJavLauncher/CloudJavLauncher-Horizon-ARM64-engine.zip
+          if-no-files-found: error
