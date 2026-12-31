@@ -24,6 +24,27 @@ jobs:
           ref: android-port
           path: horizon-upstream
 
+      - name: Remove upstream Horizon branding from Android UI
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          roots = [Path('horizon-upstream/packaging/android/res'), Path('horizon-upstream/packaging/android/java')]
+          for root in roots:
+              if not root.exists():
+                  continue
+              for path in root.rglob('*'):
+                  if path.suffix not in ('.xml', '.java', '.kt'):
+                      continue
+                  try:
+                      source = path.read_text()
+                  except (UnicodeDecodeError, OSError):
+                      continue
+                  updated = source.replace('"Horizon"', '"CloudJavLauncher"')
+                  updated = updated.replace('>Horizon<', '>CloudJavLauncher<')
+                  if updated != source:
+                      path.write_text(updated)
+          PY
+
       - name: Install Java and Android SDK
         uses: actions/setup-java@v4
         with:
