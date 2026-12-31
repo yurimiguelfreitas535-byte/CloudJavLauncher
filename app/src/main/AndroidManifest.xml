@@ -25,7 +25,7 @@
         android:usesCleartextTraffic="true">
 
         <activity
-            android:name="comcloudjavlauncher.MainActivity"
+            android:name="com.cloudjavlauncher.MainActivity"
             android:exported="true"
             android:screenOrientation="landscape">
             <intent-filter>
