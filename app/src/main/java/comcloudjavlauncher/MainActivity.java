@@ -1,3 +1,4 @@
+
 package com.cloudjavlauncher;
 
 import android.app.Activity;
@@ -35,6 +36,7 @@ public class MainActivity extends Activity {
         area = caixa(true);
         raiz.addView(area, new LinearLayout.LayoutParams(0, -1, 1));
         setContentView(raiz);
+        Ponteiro.ligar(this, dados);
         abrir("▶");
     }
 
@@ -54,6 +56,7 @@ public class MainActivity extends Activity {
         if (aba.equals("🎮")) Controles.montar(this, painel, dados);
         else if (aba.equals("🖱")) mouse(painel);
         else if (aba.equals("⚙")) Ajustes.montar(this, painel, dados);
+        else if (aba.equals("🎵")) Musica.montar(this, painel, dados);
         else Telas.abrir(this, painel, dados, aba);
     }
 
