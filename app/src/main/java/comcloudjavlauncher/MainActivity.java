@@ -165,6 +165,9 @@ public class MainActivity extends Activity {
         ProgressDialog d = new ProgressDialog(this);
         d.setTitle("Baixando 26.3");
         d.setProgressStyle(ProgressDialog.STYLE_HORIZONTAL);
+        d.setMax(100);
+        d.setProgressNumberFormat("%1d%%");
+        d.setMessage("Preparando os arquivos do Minecraft 26.3");
         d.setCancelable(false);
         d.show();
         new Thread(() -> {
