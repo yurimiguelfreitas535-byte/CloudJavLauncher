@@ -40,6 +40,19 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
+    sourceSets {
+        getByName("main") {
+            java.srcDir(rootProject.file("horizon-upstream/packaging/android/java"))
+            res.srcDir(rootProject.file("horizon-upstream/packaging/android/res"))
+        }
+    }
+
+    packaging {
+        jniLibs {
+            useLegacyPackaging = true
+        }
+    }
+
     kotlinOptions {
         jvmTarget = "17"
     }
