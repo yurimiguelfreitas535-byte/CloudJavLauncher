@@ -8,7 +8,7 @@ index 7557891dc8529ef79a8c30d39500f28b94b0871a..00000000000000000000000000000000
 +use super::install;
  use super::launcher::Launcher;
  use crate::game::android::AndroidGame;
-@@ -18,10 +19,23 @@ pub struct Shell {
+@@ -21,7 +22,17 @@ pub struct Shell {
  }
  
  impl Shell {
