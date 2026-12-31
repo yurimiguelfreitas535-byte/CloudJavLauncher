@@ -5,20 +5,17 @@ import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.view.Gravity;
-import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
 public class MainActivity extends Activity {
-
     private LinearLayout conteudo;
 
     @Override
     protected void onCreate(Bundle estado) {
         super.onCreate(estado);
-
         LinearLayout raiz = new LinearLayout(this);
         raiz.setOrientation(LinearLayout.VERTICAL);
         raiz.setFitsSystemWindows(true);
@@ -51,7 +48,7 @@ public class MainActivity extends Activity {
         conteudo.removeAllViews();
         String[] itens;
         switch (aba) {
-            case "Jogar": itens = new String[]{"Contas", "Versões", "Logs", "Gerenciar", "▶  Jogar"}; break;
+            case "Jogar": itens = new String[]{"Contas", "Baixar 26.3", "Logs", "Gerenciar", "▶ Jogar"}; break;
             case "Controles": itens = new String[]{"Layout padrão", "Importar controles", "Exportar"}; break;
             case "Mouse": itens = new String[]{"Mouse virtual", "Velocidade do cursor", "Cursor personalizado"}; break;
             case "Vídeo": itens = new String[]{"Resolução", "Renderizador"}; break;
@@ -61,15 +58,34 @@ public class MainActivity extends Activity {
         }
         for (String item : itens) {
             TextView cartao = vidro(item, 18);
-            cartao.setOnClickListener(v ->
-                    Toast.makeText(this, item + ": em breve", Toast.LENGTH_SHORT).show());
+            cartao.setOnClickListener(v -> tocar(item));
             LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, dp(58));
             p.setMargins(dp(3), dp(10), dp(3), 0);
             conteudo.addView(cartao, p);
         }
     }
 
-    // Efeito de vidro: camada translúcida com brilho no topo e borda clara
+    private void tocar(String item) {
+        if (!item.equals("Baixar 26.3")) {
+            avisar(item + ": em breve");
+            return;
+        }
+        avisar("Baixando...");
+        new Thread(() -> {
+            try {
+                Baixar.cliente("26.3", getFilesDir());
+                runOnUiThread(() -> avisar("26.3 baixada!"));
+            } catch (Exception e) {
+                runOnUiThread(() -> avisar("Erro: " + e.getMessage()));
+            }
+        }).start();
+    }
+
+    private void avisar(String texto) {
+        Toast.makeText(this, texto, Toast.LENGTH_LONG).show();
+    }
+
+    // Efeito de vidro
     private TextView vidro(String texto, int tamanho) {
         TextView t = new TextView(this);
         t.setText(texto);
