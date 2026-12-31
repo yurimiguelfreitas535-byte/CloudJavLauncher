@@ -57,6 +57,7 @@ public class MainActivity extends Activity {
         else if (aba.equals("🖱")) mouse(painel);
         else if (aba.equals("⚙")) Ajustes.montar(this, painel, dados);
         else if (aba.equals("🎵")) Musica.montar(this, painel, dados);
+        else if (aba.equals("📦") || aba.equals("🎨")) new ModManager(this, painel);
         else Telas.abrir(this, painel, dados, aba);
     }
 
