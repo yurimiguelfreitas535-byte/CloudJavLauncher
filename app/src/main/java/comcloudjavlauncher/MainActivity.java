@@ -1,212 +1,131 @@
-
 package com.cloudjavlauncher;
 
 import android.app.Activity;
-import android.app.ProgressDialog;
+import android.app.Dialog;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.*;
+import java.io.InputStream;
 
 public class MainActivity extends Activity {
-    // SUAS CORES
-    int TEXTO = 0xFFFFFFFF;
-    int[] FUNDO = {0xFF041033, 0xFF0B4FB3, 0xFF38BDF8};
+    private SharedPreferences prefs;
+    private LinearLayout root;
+    private TextView status;
+    private ProgressBar progress;
+    private TextView percent;
+    private int fishing = 0;
+    private ImageView skinPreview;
+    private Bitmap selectedSkin;
+    private String skinModel = "classic";
 
-    private LinearLayout area;
-    private SharedPreferences dados;
-
-    @Override
-    protected void onCreate(Bundle estado) {
-        super.onCreate(estado);
-        dados = getSharedPreferences("config", MODE_PRIVATE);
-        LinearLayout raiz = new LinearLayout(this);
-        raiz.setFitsSystemWindows(true);
-        raiz.setBackground(new GradientDrawable(GradientDrawable.Orientation.TL_BR, FUNDO));
-
-        LinearLayout menu = caixa(true);
-        for (String s : new String[]{"▶", "🎮", "🖱", "📦", "🖥", "🎵", "🎨", "⚙"})
-            item(menu, s, () -> abrir(s));
-        raiz.addView(menu, new LinearLayout.LayoutParams(dp(60), -1));
-
-        area = caixa(true);
-        raiz.addView(area, new LinearLayout.LayoutParams(0, -1, 1));
-        setContentView(raiz);
-        Ponteiro.ligar(this, dados);
-        abrir("▶");
+    @Override public void onCreate(Bundle state) {
+        super.onCreate(state);
+        prefs = getSharedPreferences("cloudjav", MODE_PRIVATE);
+        getWindow().setStatusBarColor(Color.rgb(4,16,51));
+        getWindow().setNavigationBarColor(Color.rgb(4,16,51));
+        home();
     }
 
-    private void abrir(String aba) {
-        area.removeAllViews();
-        if (aba.equals("▶")) {
-            inicio();
-            return;
-        }
-        LinearLayout painel = caixa(true);
-        painel.setBackground(vidro());
-        painel.setPadding(dp(16), dp(12), dp(16), dp(12));
-        ScrollView rolagem = new ScrollView(this);
-        rolagem.addView(painel);
-        area.addView(rolagem);
-
-        if (aba.equals("🎮")) Controles.montar(this, painel, dados);
-        else if (aba.equals("🖱")) mouse(painel);
-        else if (aba.equals("⚙")) Ajustes.montar(this, painel, dados);
-        else if (aba.equals("🎵")) Musica.montar(this, painel, dados);
-        else Telas.abrir(this, painel, dados, aba);
+    private int dp(float v) { return (int)(v * getResources().getDisplayMetrics().density + .5f); }
+    private TextView label(String text, int size) {
+        TextView t = new TextView(this); t.setText(text); t.setTextColor(Color.WHITE);
+        t.setTextSize(size); t.setGravity(Gravity.CENTER); t.setPadding(dp(8),dp(8),dp(8),dp(8)); return t;
     }
-
-    private void inicio() {
-        LinearLayout tela = caixa(false);
-        area.addView(tela, new LinearLayout.LayoutParams(-1, -1));
-
-        TextView nome = texto("CloudJavLauncher", 22);
-        tela.addView(nome, new LinearLayout.LayoutParams(0, -2, 1));
-
-        LinearLayout direita = caixa(true);
-        tela.addView(direita, new LinearLayout.LayoutParams(dp(240), -1));
-        for (String s : new String[]{"👤 Contas", "📄 Logs", "💲 Doação",
-                "⚠ Reportar", "ℹ Info", "📦 Gerenciar"})
-            item(direita, s, () -> avisar("Em breve"));
-        item(direita, "Baixar 26.3", this::baixar);
-        item(direita, "▶ Jogar", () -> avisar("Em breve"));
+    private GradientDrawable panel() {
+        GradientDrawable d = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                new int[]{0xff09265c,0xff0756a5,0xff08234f});
+        d.setCornerRadius(dp(18)); d.setStroke(dp(1),0xff65c9ff); return d;
     }
-
-    private void item(LinearLayout pai, String s, Runnable acao) {
-        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, 0, 1);
-        p.setMargins(0, dp(2), 0, dp(2));
-        View b = botao(s, acao);
-        b.setPadding(0, 0, 0, 0);
-        pai.addView(b, p);
+    private Button button(String text, Runnable action) {
+        Button b = new Button(this); b.setText(text); b.setOnClickListener(v -> action.run()); return b;
     }
-
-    private void mouse(LinearLayout p) {
-        p.addView(texto("Mouse", 22));
-        chave(p, "Mouse virtual nos menus", "virtual", true);
-        barra(p, "Velocidade do cursor", "velocidade", 25, 300, 25, 100);
-        barra(p, "Tamanho do cursor", "tamanho", 50, 200, 5, 100);
-        chave(p, "Toque fora dos botões", "toqueFora", true);
-        chave(p, "Segurar para atacar ou quebrar", "segurar", false);
-
-        p.addView(texto("Cursor personalizado", 22));
-        String cursor = dados.getString("cursor", null);
-        if (cursor != null) {
-            ImageView imagem = new ImageView(this);
-            imagem.setImageURI(Uri.parse(cursor));
-            p.addView(imagem, new LinearLayout.LayoutParams(dp(64), dp(64)));
-        }
-        p.addView(botao("Usar cursor padrão", () -> {
-            dados.edit().remove("cursor").apply();
-            abrir("🖱");
+    private void base(String title) {
+        root = new LinearLayout(this); root.setOrientation(LinearLayout.VERTICAL);
+        root.setPadding(dp(18),dp(10),dp(18),dp(14)); root.setBackgroundColor(0xff041033);
+        setContentView(root); root.addView(label(title,24));
+    }
+    private void home() {
+        base("CLOUDJAVLAUNCHER");
+        LinearLayout credits = new LinearLayout(this); credits.setGravity(Gravity.CENTER); credits.setOrientation(LinearLayout.VERTICAL);
+        credits.setBackground(panel()); credits.setPadding(dp(8),dp(8),dp(8),dp(8));
+        credits.addView(label("CRIADO POR YURI MIGUEL",16));
+        credits.addView(label("Com agradecimento a todos que ajudaram no projeto",11));
+        root.addView(credits,new LinearLayout.LayoutParams(-1,-2));
+        root.addView(label("MINECRAFT JAVA · 26.3",20));
+        root.addView(button("▶ JOGAR", this::play));
+        root.addView(button("👤 CONTA E SKIN", this::account));
+        root.addView(button("⬇ BAIXAR ARQUIVOS DO MINECRAFT", this::download));
+        status=label("Pronto para preparar o Minecraft.",13); root.addView(status);
+        TextView note=label("A skin selecionada aparece aqui como prévia.",12);
+        root.addView(note);
+        skinPreview=new ImageView(this); skinPreview.setAdjustViewBounds(true);
+        skinPreview.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        if(selectedSkin!=null) skinPreview.setImageBitmap(selectedSkin);
+        root.addView(skinPreview,new LinearLayout.LayoutParams(dp(110),dp(110)));
+    }
+    private void account() {
+        base("CONTA E SKIN");
+        EditText name=new EditText(this); name.setSingleLine(true); name.setText(prefs.getString("player_name",""));
+        name.setHint("Escolha seu nome offline"); name.setTextColor(Color.WHITE); name.setHintTextColor(0xffb8d8ff);
+        root.addView(label("Nome do jogador (modo offline)",14)); root.addView(name);
+        root.addView(button("ENTRAR COM MICROSOFT",()->{ try { Intent i=new Intent(); i.setClassName(this,"dev.horizonlab.horizon.MsaLoginActivity"); startActivity(i); } catch(Exception e){toast("Login Microsoft indisponível nesta versão.");} }));
+        root.addView(button("SALVAR NOME",()->{
+            String n=name.getText().toString().trim();
+            if(n.isEmpty()){toast("Digite um nome.");return;}
+            prefs.edit().putString("player_name",n).apply(); toast("Nome salvo!"); home();
         }));
-        p.addView(botao("Escolher imagem ou GIF", () -> {
-            Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
-            i.addCategory(Intent.CATEGORY_OPENABLE);
-            i.setType("image/*");
-            startActivityForResult(i, 1);
-        }));
-        chave(p, "Ponta do cursor no centro da imagem", "centro", true);
+        root.addView(button("ESCOLHER SKIN PNG",this::chooseSkin));
+        root.addView(label("PNG reconhecido: 64×64 ou 64×32 · Modelo detectado: "+skinModel,12));
+        if(selectedSkin!=null){
+            ImageView preview=new ImageView(this); preview.setImageBitmap(selectedSkin);
+            preview.setAdjustViewBounds(true); root.addView(preview,new LinearLayout.LayoutParams(dp(160),dp(160)));
+        }
+        root.addView(button("VOLTAR",this::home));
     }
-
-    @Override
-    protected void onActivityResult(int pedido, int resultado, Intent resposta) {
-        super.onActivityResult(pedido, resultado, resposta);
-        if (pedido != 1 || resultado != RESULT_OK || resposta == null) return;
-        Uri imagem = resposta.getData();
-        getContentResolver().takePersistableUriPermission(imagem,
-                Intent.FLAG_GRANT_READ_URI_PERMISSION);
-        dados.edit().putString("cursor", imagem.toString()).apply();
-        abrir("🖱");
+    private void chooseSkin() {
+        Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT); i.addCategory(Intent.CATEGORY_OPENABLE); i.setType("image/png");
+        startActivityForResult(i,41);
     }
-
-    private void chave(LinearLayout p, String titulo, String nome, boolean padrao) {
-        Switch s = new Switch(this);
-        s.setText(titulo);
-        s.setTextColor(TEXTO);
-        s.setPadding(0, dp(12), 0, dp(12));
-        s.setChecked(dados.getBoolean(nome, padrao));
-        s.setOnCheckedChangeListener((v, ligado) -> dados.edit().putBoolean(nome, ligado).apply());
-        p.addView(s);
-    }
-
-    private void barra(LinearLayout p, String titulo, String nome,
-                       int min, int max, int passo, int padrao) {
-        int atual = dados.getInt(nome, padrao);
-        TextView rotulo = texto(titulo + ": " + atual / 100f + "x", 16);
-        SeekBar s = new SeekBar(this);
-        s.setMax((max - min) / passo);
-        s.setProgress((atual - min) / passo);
-        s.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
-            public void onProgressChanged(SeekBar b, int valor, boolean usuario) {
-                int novo = min + valor * passo;
-                rotulo.setText(titulo + ": " + novo / 100f + "x");
-                dados.edit().putInt(nome, novo).apply();
+    @Override protected void onActivityResult(int request,int result,Intent data) {
+        super.onActivityResult(request,result,data);
+        if(request!=41 || result!=RESULT_OK || data==null || data.getData()==null)return;
+        Uri uri=data.getData();
+        try {
+            getContentResolver().takePersistableUriPermission(uri,Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            Bitmap bitmap;
+            try(InputStream in=getContentResolver().openInputStream(uri)){bitmap=BitmapFactory.decodeStream(in);}
+            if(bitmap==null || !((bitmap.getWidth()==64 && bitmap.getHeight()==64)||(bitmap.getWidth()==64 && bitmap.getHeight()==32))){
+                toast("PNG inválido. Use uma skin de 64×64 ou 64×32."); return;
             }
-            public void onStartTrackingTouch(SeekBar b) {}
-            public void onStopTrackingTouch(SeekBar b) {}
-        });
-        p.addView(rotulo);
-        p.addView(s);
+            selectedSkin=bitmap;
+            skinModel = (bitmap.getWidth()==64 && bitmap.getHeight()==64 && Color.alpha(bitmap.getPixel(54,20))==0) ? "slim (Alex)" : "classic (Steve)";
+            prefs.edit().putString("skin_uri",uri.toString()).putString("skin_model",skinModel).apply();
+            toast("Skin reconhecida!"); account();
+        } catch(Exception e){toast("Não foi possível abrir essa skin.");}
     }
-
-    private void baixar() {
-        ProgressDialog d = new ProgressDialog(this);
-        d.setTitle("Baixando 26.3");
-        d.setProgressStyle(ProgressDialog.STYLE_HORIZONTAL);
-        d.setCancelable(false);
-        d.show();
-        new Thread(() -> {
-            try {
-                Baixar.cliente("26.3", getFilesDir(),
-                        n -> runOnUiThread(() -> d.setProgress(n)));
-                runOnUiThread(() -> { d.dismiss(); avisar("26.3 baixada!"); });
-            } catch (Exception e) {
-                runOnUiThread(() -> { d.dismiss(); avisar("Erro: " + e.getMessage()); });
-            }
-        }).start();
+    private void play() {
+        // Let the upstream setup activity prepare all official game resources before launch.
+        // Starting HorizonActivity directly skips first-run preparation and returns to this menu.
+        try {
+            Intent i = new Intent();
+            i.setClassName(this, "dev.horizonlab.horizon.SetupActivity");
+            startActivity(i);
+        } catch (Exception e) {
+            toast("Não foi possível abrir a preparação do Minecraft: " + e.getMessage());
+        }
     }
-
-    private LinearLayout caixa(boolean vertical) {
-        LinearLayout l = new LinearLayout(this);
-        l.setOrientation(vertical ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
-        l.setPadding(dp(4), dp(4), dp(4), dp(4));
-        return l;
+    private void download() {
+        // The old custom downloader fetched only client.jar, which is not a runnable game.
+        // Use the engine's complete first-run setup (metadata, assets and derived resources).
+        play();
     }
-
-    private GradientDrawable vidro() {
-        GradientDrawable f = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
-                new int[]{0x55FFFFFF, 0x18FFFFFF, 0x333B82F6});
-        f.setCornerRadius(dp(20));
-        f.setStroke(dp(1), 0x77FFFFFF);
-        return f;
-    }
-
-    private TextView texto(String s, int tamanho) {
-        TextView t = new TextView(this);
-        t.setText(s);
-        t.setTextSize(tamanho);
-        t.setTextColor(TEXTO);
-        t.setPadding(0, dp(6), 0, dp(6));
-        return t;
-    }
-
-    private View botao(String s, Runnable acao) {
-        TextView t = texto(s, 15);
-        t.setGravity(Gravity.CENTER);
-        t.setBackground(vidro());
-        t.setOnClickListener(v -> acao.run());
-        return t;
-    }
-
-    private void avisar(String s) {
-        Toast.makeText(this, s, Toast.LENGTH_SHORT).show();
-    }
-
-    private int dp(int v) {
-        return Math.round(v * getResources().getDisplayMetrics().density);
-    }
+    private void toast(String s){Toast.makeText(this,s,Toast.LENGTH_LONG).show();}
 }
