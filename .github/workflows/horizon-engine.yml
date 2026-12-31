@@ -7,7 +7,7 @@ on:
     paths:
       - ".github/workflows/horizon-engine.yml"
 permissions:
-  contents: read
+  contents: write
 jobs:
   compile:
     runs-on: ubuntu-latest
@@ -84,12 +84,24 @@ jobs:
           cp android/build/stage/assets/horizon.zip "$app/assets/"
       - name: Build integrated CloudJavLauncher APK
         working-directory: CloudJavLauncher
-        run: gradle --no-daemon :app:assembleDebug
+        run: |
+          gradle --no-daemon :app:assembleDebug
+          cp app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/debug/CloudJavLauncher.apk
+      - name: Publish direct APK download
+        working-directory: CloudJavLauncher
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="cloudjavlauncher-arm64-build-${{ github.run_number }}"
+          gh release create "$tag" app/build/outputs/apk/debug/CloudJavLauncher.apk \
+            --title "CloudJavLauncher ARM64 build ${{ github.run_number }}" \
+            --notes "APK ARM64 de teste gerado automaticamente. A inicialização do Minecraft ainda precisa ser validada no aparelho." \
+            --prerelease
       - name: Upload integrated CloudJavLauncher APK
         uses: actions/upload-artifact@v4
         with:
           name: CloudJavLauncher-ARM64-integrated-test
-          path: CloudJavLauncher/app/build/outputs/apk/debug/app-debug.apk
+          path: CloudJavLauncher/app/build/outputs/apk/debug/CloudJavLauncher.apk
           if-no-files-found: error
       - name: Upload compiled engine payload
         uses: actions/upload-artifact@v4
