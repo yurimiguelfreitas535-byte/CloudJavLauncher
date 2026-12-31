@@ -26,7 +26,40 @@ jobs:
           path: horizon-android
       - name: Apply CloudJavLauncher direct-play integration
         working-directory: horizon-android
-        run: git apply ../CloudJavLauncher/patches/horizon-direct-play.patch
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("crates/horizon-client/src/android/shell.rs")
+          s = p.read_text()
+          old_import = "use super::launcher::Launcher;"
+          if "use super::install;" not in s:
+              assert old_import in s, "Horizon import layout changed"
+              s = s.replace(old_import, "use super::install;\\n" + old_import, 1)
+          old = """    pub fn new(launcher: Launcher) -> Self {
+          Self {
+              state: State::Launcher(Box::new(launcher)),
+              error: None,
+          }
+      }"""
+          new = """    pub fn new(mut launcher: Launcher) -> Self {
+          // CloudJavLauncher: skip the launcher UI when game resources are prepared.
+          let state = if launcher.paths.prepared() {
+              match install::game_args(&launcher.paths).and_then(AndroidGame::start) {
+                  Ok(game) => State::Game(Box::new(game)),
+                  Err(error) => {
+                      log::error!("Horizon: direct game start failed: {error}");
+                      launcher.failed(error.to_string());
+                      State::Launcher(Box::new(launcher))
+                  }
+              }
+          } else {
+              State::Launcher(Box::new(launcher))
+          };
+          Self { state, error: None }
+      }"""
+          assert old in s, "Horizon Shell::new implementation changed"
+          p.write_text(s.replace(old, new, 1))
+          PY
       - name: Install host dependencies
         run: sudo apt-get update && sudo apt-get install -y python3 xz-utils zip
       - name: Set up Java
