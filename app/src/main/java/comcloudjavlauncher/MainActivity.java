@@ -53,7 +53,8 @@ public class MainActivity extends Activity {
         rolagem.addView(painel);
         area.addView(rolagem);
 
-        if (aba.equals("🎮")) Controles.montar(this, painel, dados);
+        if (aba.equals("👤")) contas(painel);
+        else if (aba.equals("🎮")) Controles.montar(this, painel, dados);
         else if (aba.equals("🖱")) mouse(painel);
         else if (aba.equals("⚙")) Ajustes.montar(this, painel, dados);
         else if (aba.equals("🎵")) Musica.montar(this, painel, dados);
@@ -71,9 +72,57 @@ public class MainActivity extends Activity {
         tela.addView(direita, new LinearLayout.LayoutParams(dp(240), -1));
         for (String s : new String[]{"👤 Contas", "📄 Logs", "💲 Doação",
                 "⚠ Reportar", "ℹ Info", "📦 Gerenciar"})
-            item(direita, s, () -> avisar("Em breve"));
+            item(direita, s, () -> {
+                if (s.equals("👤 Contas")) abrir("👤");
+                else avisar("Em breve");
+            });
         item(direita, "Baixar 26.3", this::baixar);
         item(direita, "▶ Jogar", () -> avisar("Em breve"));
+    }
+
+    private void contas(LinearLayout p) {
+        p.addView(texto("Perfil offline", 22));
+        p.addView(texto("Escolha o nome que aparecerá no jogo. Não precisa entrar na Microsoft.", 14));
+
+        EditText nome = new EditText(this);
+        nome.setSingleLine(true);
+        nome.setTextColor(TEXTO);
+        nome.setHintTextColor(0xFFB8D8FF);
+        nome.setHint("Seu nome no Minecraft");
+        nome.setText(dados.getString("offline_nome", ""));
+        nome.setBackground(vidro());
+        p.addView(nome, new LinearLayout.LayoutParams(-1, dp(52)));
+
+        p.addView(texto("Skin personalizada (PNG)", 20));
+        String skin = dados.getString("offline_skin_png", null);
+        if (skin != null) {
+            ImageView preview = new ImageView(this);
+            preview.setImageURI(Uri.parse(skin));
+            preview.setAdjustViewBounds(true);
+            preview.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            p.addView(preview, new LinearLayout.LayoutParams(dp(128), dp(160)));
+        }
+
+        p.addView(botao("Escolher skin PNG", () -> {
+            Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+            i.addCategory(Intent.CATEGORY_OPENABLE);
+            i.setType("image/png");
+            startActivityForResult(i, 2);
+        }));
+        p.addView(botao("Salvar perfil offline", () -> {
+            String escolhido = nome.getText().toString().trim();
+            if (escolhido.isEmpty()) {
+                avisar("Digite um nome para o perfil.");
+                return;
+            }
+            if (escolhido.length() > 16 || !escolhido.matches("[A-Za-z0-9_]+")) {
+                avisar("Use até 16 letras, números ou _ no nome.");
+                return;
+            }
+            dados.edit().putString("offline_nome", escolhido).apply();
+            avisar("Perfil offline salvo!");
+        }));
+        p.addView(texto("O modo offline e a aplicação da skin no jogo dependem da integração com o motor Horizon.", 12));
     }
 
     private void item(LinearLayout pai, String s, Runnable acao) {
@@ -115,12 +164,20 @@ public class MainActivity extends Activity {
     @Override
     protected void onActivityResult(int pedido, int resultado, Intent resposta) {
         super.onActivityResult(pedido, resultado, resposta);
-        if (pedido != 1 || resultado != RESULT_OK || resposta == null) return;
+        if (resultado != RESULT_OK || resposta == null) return;
         Uri imagem = resposta.getData();
-        getContentResolver().takePersistableUriPermission(imagem,
-                Intent.FLAG_GRANT_READ_URI_PERMISSION);
-        dados.edit().putString("cursor", imagem.toString()).apply();
-        abrir("🖱");
+        if (imagem == null) return;
+        try {
+            getContentResolver().takePersistableUriPermission(imagem,
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        } catch (SecurityException ignored) {}
+        if (pedido == 1) {
+            dados.edit().putString("cursor", imagem.toString()).apply();
+            abrir("🖱");
+        } else if (pedido == 2) {
+            dados.edit().putString("offline_skin_png", imagem.toString()).apply();
+            abrir("👤");
+        }
     }
 
     private void chave(LinearLayout p, String titulo, String nome, boolean padrao) {
