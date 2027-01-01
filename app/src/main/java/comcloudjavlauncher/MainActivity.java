@@ -153,14 +153,6 @@ public class MainActivity extends Activity {
         p.addView(s);
     }
 
-    private void jogar() {
-        try {
-            startActivity(new Intent(this, io.github.juanluci.starling.LauncherActivity.class));
-        } catch (Exception e) {
-            avisar("Falha ao iniciar Minecraft 26.3: " + e.getMessage());
-        }
-    }
-
     private void baixar() {
         ProgressDialog d = new ProgressDialog(this);
         d.setTitle("Baixando 26.3");
