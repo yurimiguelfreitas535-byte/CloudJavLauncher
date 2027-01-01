@@ -12,22 +12,34 @@ home_path = Path(os.environ["RUNNER_TEMP"]) / "cloud-home/MainActivity.java"
 home = home_path.read_text(encoding="utf-8")
 home = home.replace("package com.cloudjavlauncher;", "package io.github.juanluci.starling;")
 home = home.replace("public class MainActivity extends Activity", "public class CloudHomeActivity extends Activity")
-start = home.index("    private void play() {")
-end = home.index("    private void toast(", start)
-home = home[:start] + """    private void play() {
+home = home.replace('item(direita, "Baixar 26.3", this::baixar);', 'item(direita, "Baixar 26.3", this::jogar);')
+home = home.replace('item(direita, "▶ Jogar", () -> avisar("Em breve"));', 'item(direita, "▶ Jogar", this::jogar);')
+home = home.replace('    private void baixar() {', '''    private void jogar() {
         try {
             startActivity(new Intent(this, LauncherActivity.class));
         } catch (Exception e) {
-            toast("Não foi possível iniciar o Minecraft: " + e.getMessage());
+            avisar("Não foi possível iniciar: " + e.getMessage());
         }
     }
-    private void download() {
-        play();
-    }
-""" + home[end:]
+
+    private void baixar() {''')
+# Keep the existing CloudJavLauncher screen and its helper classes; route JOGAR
+# and the version button to Starling's launcher bootstrap.
 dest = root / "packaging/android/java/io/github/juanluci/starling/CloudHomeActivity.java"
 dest.parent.mkdir(parents=True, exist_ok=True)
 dest.write_text(home, encoding="utf-8")
+
+# The Cloud home screen uses these existing project helpers. Compile them into
+# the same package as the integrated activity instead of dropping their code.
+for name in ("Ajustes.java", "Baixar.java", "Controles.java", "Musica.java", "Ponteiro.java", "Telas.java"):
+    original = Path("app/src/main/java/comcloudjavlauncher") / name
+    # They are fetched from the CloudJavLauncher checkout in the next workflow step.
+    source_file = Path(os.environ["RUNNER_TEMP"]) / "cloud-home" / name
+    if not source_file.exists():
+        raise SystemExit(f"Arquivo auxiliar ausente: {source_file}")
+    content = source_file.read_text(encoding="utf-8")
+    content = content.replace("package com.cloudjavlauncher;", "package io.github.juanluci.starling;")
+    (dest.parent / name).write_text(content, encoding="utf-8")
 
 manifest = root / "packaging/android/AndroidManifest.xml"
 xml = manifest.read_text(encoding="utf-8")
