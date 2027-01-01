@@ -73,7 +73,7 @@ public class MainActivity extends Activity {
                 "⚠ Reportar", "ℹ Info", "📦 Gerenciar"})
             item(direita, s, () -> avisar("Em breve"));
         item(direita, "Baixar 26.3", this::baixar);
-        item(direita, "▶ Jogar", () -> avisar("Em breve"));
+        item(direita, "▶ Jogar", this::jogar);
     }
 
     private void item(LinearLayout pai, String s, Runnable acao) {
@@ -151,6 +151,14 @@ public class MainActivity extends Activity {
         });
         p.addView(rotulo);
         p.addView(s);
+    }
+
+    private void jogar() {
+        try {
+            startActivity(new Intent(this, io.github.juanluci.starling.LauncherActivity.class));
+        } catch (Exception e) {
+            avisar("Falha ao iniciar Minecraft 26.3: " + e.getMessage());
+        }
     }
 
     private void baixar() {
