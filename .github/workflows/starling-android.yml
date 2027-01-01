@@ -1,4 +1,5 @@
 name: CloudJavLauncher Starling 26.3
+# Rebuild with the latest CloudJavLauncher integration
 
 on:
   push:
