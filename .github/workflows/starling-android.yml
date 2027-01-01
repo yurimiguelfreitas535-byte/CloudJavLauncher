@@ -1,0 +1,55 @@
+name: CloudJavLauncher Starling 26.3
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - name: Save CloudJavLauncher home
+        run: |
+          mkdir -p "$RUNNER_TEMP/cloud-home"
+          cp app/src/main/java/comcloudjavlauncher/MainActivity.java "$RUNNER_TEMP/cloud-home/MainActivity.java"
+      - uses: actions/checkout@v4
+        with:
+          repository: starling-client/starling
+          ref: starling
+          path: starling-engine
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "25"
+      - name: Integrate CloudJavLauncher home
+        run: python3 .github/scripts/integrate_starling.py
+      - name: Install Android SDK and NDK
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "build-tools;35.0.0" "platforms;android-36" "ndk;28.2.13676358" > /dev/null
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/28.2.13676358" >> "$GITHUB_ENV"
+      - name: Install Rust
+        working-directory: starling-engine
+        run: |
+          bash tools/ci/rustup_install.sh --profile minimal --component rust-src --target aarch64-linux-android
+          cargo install cargo-ndk --version 3.5.4 --locked
+      - name: Build Minecraft 26.3 APK
+        working-directory: starling-engine
+        run: |
+          python3 packaging/android/build_apk.py --abi arm64-v8a --profile quick
+          APK="$(find target -name '*arm64-v8a.apk' -type f | head -n 1)"
+          test -n "$APK"
+          cp "$APK" ../CloudJavLauncher.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CloudJavLauncher-Minecraft-26.3
+          path: CloudJavLauncher.apk
+          if-no-files-found: error
