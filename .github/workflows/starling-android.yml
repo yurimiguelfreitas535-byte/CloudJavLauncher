@@ -17,7 +17,7 @@ jobs:
       - name: Save CloudJavLauncher home
         run: |
           mkdir -p "$RUNNER_TEMP/cloud-home"
-          cp app/src/main/java/comcloudjavlauncher/MainActivity.java "$RUNNER_TEMP/cloud-home/MainActivity.java"
+          cp app/src/main/java/comcloudjavlauncher/*.java "$RUNNER_TEMP/cloud-home/"
       - uses: actions/checkout@v4
         with:
           repository: starling-client/starling
