@@ -8,7 +8,7 @@ source = source.replace('APPLICATION_ID = "io.github.juanluci.starling"', 'APPLI
 source = source.replace('LABEL = "Starling"', 'LABEL = "CloudJavLauncher"')
 # Remove Horizon branding from the APK signer and output filename as well.
 source = source.replace('os.environ.get("SUNRISE_ANDROID_KEY_ALIAS", "horizon-debug")', 'os.environ.get("SUNRISE_ANDROID_KEY_ALIAS", "cloudjavlauncher-debug")')
-source = source.replace('" -dname", "CN=Horizon Android debug"', '" -dname", "CN=CloudJavLauncher"')
+source = source.replace('"-dname", "CN=Horizon Android debug"', '"-dname", "CN=CloudJavLauncher"')
 source = source.replace('f"starling{kind}-{VERSION_NAME}-{args.abi}.apk"', 'f"CloudJavLauncher{kind}-{VERSION_NAME}-{args.abi}.apk"')
 build.write_text(source, encoding="utf-8")
 
