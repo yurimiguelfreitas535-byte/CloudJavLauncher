@@ -153,6 +153,10 @@ public class MainActivity extends Activity {
         p.addView(s);
     }
 
+    private void jogar() {
+        baixar();
+    }
+
     private void baixar() {
         ProgressDialog d = new ProgressDialog(this);
         d.setTitle("Baixando 26.3");
