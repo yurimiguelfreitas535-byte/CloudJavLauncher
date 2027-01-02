@@ -58,3 +58,4 @@ jobs:
 # Rebuild requested by user: package the APK artifact again.
 
 # Rebuild after fixing CloudJavLauncher activity-alias declaration order.
+# Rebuild again because the previous downloadable artifact expired.
