@@ -48,15 +48,29 @@ home = re.sub(
         try {
             startActivity(new Intent(this, LauncherActivity.class));
         } catch (Exception e) {
-            avisar("Não foi possível iniciar: " + e.getMessage());
+            avisar("Não foi possível iniciar o Minecraft: " + e.getMessage());
         }
     }''',
     home,
     count=1,
     flags=re.DOTALL,
 )
-if "private void jogar()" not in home:
-    raise SystemExit("Método jogar() não encontrado na tela principal")
+# The old Baixar.cliente only copied a vanilla JAR into the home screen's private
+# files; Starling never reads that folder. Route both actions into Starling's
+# actual Android launcher so its installer/runtime owns the game files.
+home = re.sub(
+    r'    private void baixar\(\)\s*\{.*?\n    \}',
+    '''    private void baixar() {
+        jogar();
+    }''',
+    home,
+    count=1,
+    flags=re.DOTALL,
+)
+home = home.replace('item(direita, "Baixar 26.3", this::baixar);',
+                    'item(direita, "Preparar Minecraft 26.3", this::baixar);')
+if "private void jogar()" not in home or "private void baixar()" not in home:
+    raise SystemExit("Métodos de iniciar não encontrados")
 dest = root / "packaging/android/java/io/github/juanluci/starling/CloudHomeActivity.java"
 dest.parent.mkdir(parents=True, exist_ok=True)
 dest.write_text(home, encoding="utf-8")
