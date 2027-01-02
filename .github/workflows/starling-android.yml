@@ -56,6 +56,6 @@ jobs:
           if-no-files-found: error
 
 # Rebuild requested by user: package the APK artifact again.
-
 # Rebuild after fixing CloudJavLauncher activity-alias declaration order.
 # Rebuild again because the previous downloadable artifact expired.
+# Rebuild with the CloudJavLauncher home screen and custom launcher icon.
