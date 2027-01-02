@@ -12,6 +12,18 @@ source = source.replace('"-dname", "CN=Horizon Android debug"', '"-dname", "CN=C
 source = source.replace('f"starling{kind}-{VERSION_NAME}-{args.abi}.apk"', 'f"CloudJavLauncher{kind}-{VERSION_NAME}-{args.abi}.apk"')
 build.write_text(source, encoding="utf-8")
 
+
+# Android 12+ shows the engine's branded icon on the launch splash. Keep the
+# dark native splash, but remove that icon so the Starling wordmark is not shown.
+splash = root / "packaging/android/res/values-v31/themes.xml"
+if splash.exists():
+    theme = splash.read_text(encoding="utf-8")
+    theme = theme.replace(
+        '        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher</item>\n',
+        ""
+    )
+    splash.write_text(theme, encoding="utf-8")
+
 home_path = Path(os.environ["RUNNER_TEMP"]) / "cloud-home/MainActivity.java"
 home = home_path.read_text(encoding="utf-8")
 home = home.replace("package com.cloudjavlauncher;", "package io.github.juanluci.starling;")
