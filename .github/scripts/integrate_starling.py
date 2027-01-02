@@ -93,11 +93,11 @@ declaration = """        <activity
         </activity>
 """
 # Insert the home activity immediately before GameActivity, independent of whitespace.
-game = re.search(r'<activity\s+android:name="io\\.github\\.juanluci\\.starling\\.GameActivity"', xml)
+game = re.search(r'<activity\s+android:name="io\.github\.juanluci\.starling\.GameActivity"', xml)
 if not game:
     raise SystemExit("GameActivity marker não encontrado")
 xml = re.sub(
-    r'<activity\s+android:name="io\\.github\\.juanluci\\.starling\\.CloudHomeActivity".*?</activity>\\s*',
+    r'<activity\s+android:name="io\.github\.juanluci\.starling\.CloudHomeActivity".*?</activity>\\s*',
     "",
     xml,
     count=1,
