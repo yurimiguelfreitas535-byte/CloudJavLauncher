@@ -31,7 +31,7 @@ splash = res / "values-v31/themes.xml"
 if splash.exists():
     theme = splash.read_text(encoding="utf-8")
     theme = theme.replace(
-        '        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher</item>\\n',
+        '        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher</item>\n',
         ""
     )
     splash.write_text(theme, encoding="utf-8")
@@ -76,7 +76,7 @@ xml = xml.replace(
 )
 # Declare CloudHomeActivity itself as the only home-screen entry point.
 xml = re.sub(
-    r'        <activity-alias android:name="com\\.cloudjavlauncher\\.CloudJavLauncherActivity".*?</activity-alias>\\s*',
+    r'        <activity-alias android:name="com\.cloudjavlauncher\.CloudJavLauncherActivity".*?</activity-alias>\s*',
     "",
     xml,
     count=1,
@@ -92,10 +92,10 @@ declaration = """        <activity
             </intent-filter>
         </activity>
 """
-marker = '        <activity\\n            android:name="io.github.juanluci.starling.GameActivity"'
+marker = '        <activity\n            android:name="io.github.juanluci.starling.GameActivity"'
 if 'android:name="io.github.juanluci.starling.CloudHomeActivity"' in xml:
     xml = re.sub(
-        r'        <activity\\s+android:name="io\\.github\\.juanluci\\.starling\\.CloudHomeActivity".*?/>\\s*',
+        r'        <activity\s+android:name="io\.github\.juanluci\.starling\.CloudHomeActivity".*?/>\s*',
         "",
         xml,
         count=1,
