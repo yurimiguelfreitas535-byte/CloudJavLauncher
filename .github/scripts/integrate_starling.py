@@ -62,13 +62,23 @@ xml = manifest.read_text(encoding="utf-8")
 old = 'android:targetActivity="io.github.juanluci.starling.LauncherActivity"'
 new = 'android:targetActivity="io.github.juanluci.starling.CloudHomeActivity"'
 if old not in xml:
-    raise SystemExit("activity-alias do Starling não encontrado")
+    raise SystemExit("activity-alias do launcher não encontrado")
 xml = xml.replace(old, new, 1)
+xml = xml.replace(
+    'android:name="io.github.juanluci.starling.StarlingActivity"',
+    'android:name="com.cloudjavlauncher.CloudJavLauncherActivity"',
+    1,
+)
+# Android requires an activity-alias target to be declared before the alias.
+# Put CloudHomeActivity before the launcher alias so PackageManager can install it.
 declaration = """        <activity
             android:name="io.github.juanluci.starling.CloudHomeActivity"
             android:exported="true"
             android:screenOrientation="landscape" />
 """
 if 'android:name="io.github.juanluci.starling.CloudHomeActivity"' not in xml:
-    xml = xml.replace("    </application>", declaration + "    </application>")
+    marker = '        <activity-alias android:name="com.cloudjavlauncher.CloudJavLauncherActivity"'
+    if marker not in xml:
+        raise SystemExit("activity-alias CloudJavLauncher não encontrado")
+    xml = xml.replace(marker, declaration + marker, 1)
 manifest.write_text(xml, encoding="utf-8")
