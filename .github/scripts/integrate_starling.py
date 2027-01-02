@@ -83,6 +83,45 @@ for name in ("Ajustes.java", "Baixar.java", "Controles.java", "Musica.java", "Po
     content = content.replace("package com.cloudjavlauncher;", "package io.github.juanluci.starling;")
     (dest.parent / name).write_text(content, encoding="utf-8")
 
+
+# CloudJavLauncher supports offline play. Starling's upstream online-only
+# owner gate otherwise prevents the PLAY marker from entering the game process.
+const_unused = None
+launcher_rs = root / "crates/sunrise-client/src/ha_launcher/launcher.rs"
+launcher = launcher_rs.read_text(encoding="utf-8")
+gate = '''        // The online build's owner gate, as Sunrise's launcher gates Play: without a Microsoft
+        // account that owns the game, Play opens the sign-in instead of the game.
+        if !crate::accounts::has_owner() {
+            self.error = Some(
+                "Sign in with a Microsoft account that owns Minecraft: Java Edition to play."
+                    .into(),
+            );
+            self.login.refresh_status();
+            self.login.providers = true;
+            self.login.choosing = false;
+            self.login.offline = false;
+            self.login.ely = false;
+            self.login.visible = true;
+            return Ok(());
+        }
+'''
+if gate not in launcher:
+    raise SystemExit("Bloqueio de conta Microsoft não encontrado; integração cancelada")
+launcher = launcher.replace(gate, "", 1)
+launcher_rs.write_text(launcher, encoding="utf-8")
+
+module_rs = root / "crates/sunrise-client/src/ha_launcher/mod.rs"
+module = module_rs.read_text(encoding="utf-8")
+owner_line = '    let owner = crate::accounts::has_owner_in(&private.join("accounts"));\n'
+if owner_line not in module:
+    raise SystemExit("Verificação de proprietário no início do jogo não encontrada")
+module = module.replace(owner_line, "", 1)
+old_start = "    if !open && owner && (play || directly) {"
+if old_start not in module:
+    raise SystemExit("Condição de início do jogo não encontrada")
+module = module.replace(old_start, "    if !open && (play || directly) {", 1)
+module_rs.write_text(module, encoding="utf-8")
+
 manifest = root / "packaging/android/AndroidManifest.xml"
 xml = manifest.read_text(encoding="utf-8")
 old = 'android:targetActivity="io.github.juanluci.starling.LauncherActivity"'
