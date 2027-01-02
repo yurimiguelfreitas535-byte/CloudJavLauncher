@@ -56,3 +56,5 @@ jobs:
           if-no-files-found: error
 
 # Rebuild requested by user: package the APK artifact again.
+
+# Rebuild after fixing CloudJavLauncher activity-alias declaration order.
