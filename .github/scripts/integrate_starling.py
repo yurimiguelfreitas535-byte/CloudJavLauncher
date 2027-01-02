@@ -92,16 +92,16 @@ declaration = """        <activity
             </intent-filter>
         </activity>
 """
-marker = '        <activity\n            android:name="io.github.juanluci.starling.GameActivity"'
-if 'android:name="io.github.juanluci.starling.CloudHomeActivity"' in xml:
-    xml = re.sub(
-        r'        <activity\s+android:name="io\.github\.juanluci\.starling\.CloudHomeActivity".*?/>\s*',
-        "",
-        xml,
-        count=1,
-        flags=re.DOTALL,
-    )
-if marker not in xml:
+# Insert the home activity immediately before GameActivity, independent of whitespace.
+game = re.search(r'<activity\\s+android:name="io\\.github\\.juanluci\\.starling\\.GameActivity"', xml)
+if not game:
     raise SystemExit("GameActivity marker não encontrado")
-xml = xml.replace(marker, declaration + marker, 1)
+xml = re.sub(
+    r'<activity\\s+android:name="io\\.github\\.juanluci\\.starling\\.CloudHomeActivity".*?</activity>\\s*',
+    "",
+    xml,
+    count=1,
+    flags=re.DOTALL,
+)
+xml = xml[:game.start()] + declaration + xml[game.start():]
 manifest.write_text(xml, encoding="utf-8")
