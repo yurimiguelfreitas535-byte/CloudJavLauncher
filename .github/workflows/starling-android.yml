@@ -54,3 +54,5 @@ jobs:
           name: CloudJavLauncher-Minecraft-26.3
           path: CloudJavLauncher.apk
           if-no-files-found: error
+
+# Rebuild requested by user: package the APK artifact again.
