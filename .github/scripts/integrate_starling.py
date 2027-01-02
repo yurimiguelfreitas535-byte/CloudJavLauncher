@@ -42,15 +42,21 @@ home = home.replace("package com.cloudjavlauncher;", "package io.github.juanluci
 home = home.replace("public class MainActivity extends Activity", "public class CloudHomeActivity extends Activity")
 home = home.replace('item(direita, "Baixar 26.3", this::baixar);', 'item(direita, "Baixar 26.3", this::jogar);')
 home = home.replace('item(direita, "▶ Jogar", () -> avisar("Em breve"));', 'item(direita, "▶ Jogar", this::jogar);')
-home = home.replace('    private void baixar() {', '''    private void jogar() {
+home = re.sub(
+    r'    private void jogar\(\)\s*\{.*?\n    \}',
+    '''    private void jogar() {
         try {
             startActivity(new Intent(this, LauncherActivity.class));
         } catch (Exception e) {
             avisar("Não foi possível iniciar: " + e.getMessage());
         }
-    }
-
-    private void baixar() {''')
+    }''',
+    home,
+    count=1,
+    flags=re.DOTALL,
+)
+if "private void jogar()" not in home:
+    raise SystemExit("Método jogar() não encontrado na tela principal")
 dest = root / "packaging/android/java/io/github/juanluci/starling/CloudHomeActivity.java"
 dest.parent.mkdir(parents=True, exist_ok=True)
 dest.write_text(home, encoding="utf-8")
